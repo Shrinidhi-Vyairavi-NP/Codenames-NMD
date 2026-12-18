@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Codenames — National Math Day 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-navy: #0a0f1e;
+      --grid-line: rgba(99, 102, 241, 0.06);
+      --grid-line-bold: rgba(99, 102, 241, 0.13);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-navy);
+      color: #f8fafc;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-line-bold) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line-bold) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: 'Space Grotesk', sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    /* 3D Card Flip Mechanics */
+    .card-scene {
+      perspective: 1000px;
+    }
+
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card-scene.is-revealed .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 0.75rem;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Unrevealed Ivory Card */
+    .ivory-card {
+      background: linear-gradient(165deg, #fffdf8 0%, #f1ebdc 100%);
+      color: #0f172a;
+      box-shadow: 0 4px 0 #cbd5e1, 0 8px 16px rgba(0, 0, 0, 0.38);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .card-scene:not(.is-revealed):not(.is-locked):hover .ivory-card {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #94a3b8, 0 12px 22px rgba(0, 0, 0, 0.48);
+    }
+
+    .card-scene:not(.is-revealed):not(.is-locked):active .ivory-card {
+      transform: translateY(1px);
+      box-shadow: 0 2px 0 #94a3b8, 0 4px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Revealed Card Themes */
+    .revealed-red {
+      background: linear-gradient(145deg, #ef4444 0%, #991b1b 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #7f1d1d, 0 8px 18px rgba(239, 68, 68, 0.38);
+    }
+
+    .revealed-blue {
+      background: linear-gradient(145deg, #3b82f6 0%, #1d4ed8 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #1e3a8a, 0 8px 18px rgba(59, 130, 246, 0.38);
+    }
+
+    .revealed-neutral {
+      background: linear-gradient(145deg, #e7dcc8 0%, #c8b89d 100%);
+      color: #334155;
+      box-shadow: 0 4px 0 #a19177, 0 8px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .revealed-skull {
+      background: linear-gradient(145deg, #18181b 0%, #09090b 100%);
+      color: #f8fafc;
+      border: 2px solid #ef4444;
+      box-shadow: 0 4px 0 #000000, 0 0 26px rgba(239, 68, 68, 0.6);
+    }
+
+    /* Spymaster Unrevealed Tints */
+    .spy-red {
+      background: linear-gradient(165deg, #fee2e2 0%, #fecaca 100%);
+      border: 3px solid #ef4444 !important;
+      color: #7f1d1d;
+    }
+
+    .spy-blue {
+      background: linear-gradient(165deg, #dbeafe 0%, #bfdbfe 100%);
+      border: 3px solid #3b82f6 !important;
+      color: #1e3a8a;
+    }
+
+    .spy-neutral {
+      background: linear-gradient(165deg, #f5f0e6 0%, #e5dccb 100%);
+      border: 3px solid #94a3b8 !important;
+      color: #334155;
+    }
+
+    .spy-skull {
+      background: linear-gradient(165deg, #27272a 0%, #09090b 100%);
+      border: 3px solid #ef4444 !important;
+      color: #f8fafc;
+    }
+
+    /* Dramatic Skull Shake */
+    @keyframes skullShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-8px, -4px) rotate(-1deg); }
+      30% { transform: translate(8px, 4px) rotate(1deg); }
+      45% { transform: translate(-6px, 3px) rotate(-0.8deg); }
+      60% { transform: translate(6px, -3px) rotate(0.8deg); }
+      75% { transform: translate(-4px, 2px) rotate(-0.4deg); }
+      90% { transform: translate(4px, -2px) rotate(0.4deg); }
+    }
+
+    .animate-skull-shake {
+      animation: skullShake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    /* Subtle PIN Error Shake */
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+
+    .animate-pin-shake {
+      animation: pinShake 0.36s ease-in-out both;
+    }
+
+    /* Tactile Buttons */
+    .btn-arcade {
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-arcade:hover { filter: brightness(1.08); }
+    .btn-arcade:active { transform: translateY(1px); }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen select-none">
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-indigo-400/50 text-indigo-50 text-sm font-medium shadow-2xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2 text-center max-w-[92vw]">
+    Notification
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="w-full border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand + Seed Pill -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 border border-indigo-300/30">
+          <span class="font-display font-bold text-lg text-white">∑</span>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-base sm:text-lg tracking-tight text-white leading-none">MATH CODENAMES</h1>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span class="text-[10px] text-indigo-300 font-mono-code tracking-wide">NMD 2026 • v6</span>
+            <span class="text-slate-600">•</span>
+            <button id="btn-copy-seed-header" title="Click to copy Room Code / Invite Link for all players" class="text-[11px] font-mono-code text-sky-300 hover:text-sky-200 flex items-center gap-1 transition">
+              <span>ROOM: <strong id="header-seed-display">------</strong></span>
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <span id="sync-status-pill" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-800/90 border border-slate-700 text-[10px] font-mono-code text-slate-300" title="Live multiplayer connection status">
+              <span id="sync-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+              <span id="sync-status-text">Offline</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Timer & Match Actions -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <!-- 10:00 Countdown Timer -->
+        <div id="timer-box" class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 transition-colors">
+          <span id="timer-display" class="font-mono-code font-bold text-sm sm:text-base text-emerald-400 tabular-nums">10:00</span>
+          <button id="btn-timer-toggle" title="Start / Pause Timer (Host)" class="p-1 rounded hover:bg-slate-800 text-slate-200 transition">
+            <svg id="icon-timer-play" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icon-timer-pause" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button id="btn-timer-reset" title="Reset Timer to 10:00 (Host)" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+
+        <!-- Room Lobby Button -->
+        <button id="btn-open-setup" class="btn-arcade px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow">
+          Room Lobby
+        </button>
+
+        <!-- Finish & Save Match (Host Only) -->
+        <button id="btn-finish-match" class="btn-arcade px-3 py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold shadow">
+          Finish &amp; Save
+        </button>
+
+        <!-- Leaderboard & Excel -->
+        <button id="btn-leaderboard" class="btn-arcade px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-indigo-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5" title="Host PIN required">
+          <span>🔒 Leaderboard &amp; Excel</span>
+          <span id="saved-count-badge" class="px-1.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 font-mono-code text-[10px]">0</span>
+        </button>
+      </div>
+
+      <!-- Right: Role Badge, Keycard, Audio, Rules, Log -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-spymaster" class="btn-arcade flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200" title="Your current character in this room">
+          <svg id="icon-spy-lock" class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <svg id="icon-spy-eye" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="spymaster-label">Host</span>
+        </button>
+
+        <button id="btn-keycard" class="hidden btn-arcade px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300" title="Open 5x5 Keycard Mini-Map">
+          Keycard
+        </button>
+
+        <button id="btn-mute" title="Toggle Sound Effects" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+
+        <button id="btn-rules" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition">
+          Rules
+        </button>
+
+        <button id="btn-log" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-slate-200 transition flex items-center gap-1">
+          <span>Log</span>
+          <span id="log-count" class="px-1.5 rounded-full bg-sky-500/20 text-sky-300 font-mono-code text-[10px]">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Stage Container -->
+  <main id="game-stage" class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
+    <!-- Live Role & Turn Phase Banner -->
+    <div id="role-phase-banner" class="flex items-center justify-between flex-wrap gap-2 px-3.5 py-2 rounded-xl bg-indigo-500/15 border border-indigo-400/50 text-indigo-100 text-xs sm:text-sm">
+      <div class="flex items-center gap-2">
+        <span id="role-phase-icon" class="text-base leading-none">⏳</span>
+        <span id="role-phase-text" class="font-display font-bold tracking-wide">Waiting for Spymaster to give a clue...</span>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- 5-Character Live Roster -->
+        <div id="roster-pills" class="flex items-center gap-1 text-[10px] font-mono-code">
+          <span id="roster-host" class="px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-400">Host</span>
+          <span id="roster-red-spy" class="px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-400">R-Spy</span>
+          <span id="roster-red-op" class="px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-400">R-Op</span>
+          <span id="roster-blue-spy" class="px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-400">B-Spy</span>
+          <span id="roster-blue-op" class="px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-slate-400">B-Op</span>
+        </div>
+        <span id="spy-sync-indicator" class="font-mono-code text-[11px] px-2 py-0.5 rounded-md bg-slate-900/80 border border-slate-700 text-slate-200">Connecting...</span>
+      </div>
+    </div>
+
+    <!-- Live Action Ticker -->
+    <div id="live-ticker" class="hidden items-center justify-between gap-2 px-3.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs text-slate-200 font-mono-code">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold text-[10px] shrink-0">LIVE</span>
+        <span id="live-ticker-text" class="truncate">Room ready.</span>
+      </div>
+      <span id="live-ticker-role" class="text-[10px] text-slate-400 shrink-0"></span>
+    </div>
+
+    <!-- Scoreboard & Active Turn Control Strip -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-stretch">
+      <!-- Red Team Scoreboard Card -->
+      <div id="panel-red" title="Host: Click to switch active turn to Red Team" class="lg:col-span-3 rounded-xl p-3 bg-gradient-to-br from-red-950/95 to-slate-900 border-2 border-red-500/40 flex items-center justify-between gap-2 transition-all hover:border-red-400">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 shrink-0"></span>
+            <span id="display-name-red" class="font-display font-bold text-base sm:text-lg text-white truncate">Team Euler</span>
+          </div>
+          <div class="flex items-center gap-2 mt-1 text-xs text-red-200/80 font-mono-code">
+            <span>Tiles Left: <strong id="left-red" class="text-white text-sm">9</strong></span>
+          </div>
+        </div>
+        <div class="text-right shrink-0 bg-red-950/90 border border-red-500/40 rounded-lg px-3 py-1.5">
+          <div class="text-[10px] uppercase tracking-wider text-red-300 font-mono-code">PTS</div>
+          <div id="score-red" class="font-mono-code font-bold text-xl sm:text-2xl text-white leading-none">0</div>
+        </div>
+      </div>
+
+      <!-- Center: Active Turn Banner + End Turn Button + Clue Bar -->
+      <div id="turn-banner" class="lg:col-span-6 rounded-xl p-3 bg-slate-900/95 border-2 border-red-500/50 flex flex-col justify-between gap-2 transition-colors">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0 flex-wrap">
+            <span id="turn-dot" class="w-3 h-3 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+            <span id="turn-text" class="font-display font-bold text-sm sm:text-base uppercase tracking-wide text-white truncate">Team Euler's Turn</span>
+            <span id="guess-status-pill" class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 font-mono-code text-[11px] font-semibold text-amber-300">
+              🔒 Waiting for Spymaster Clue
+            </span>
+          </div>
+          <button id="btn-end-turn" class="hidden btn-arcade px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-xs sm:text-sm font-bold text-white shadow-md">
+            End Turn → Pass to Team Gauss
+          </button>
+        </div>
+
+        <!-- Spymaster Clue Input + Active Clue Ticker -->
+        <div class="flex flex-wrap items-center gap-2">
+          <form id="clue-form" class="hidden flex-1 flex items-center gap-1.5 min-w-[210px]">
+            <input id="clue-word" type="text" placeholder="Spymaster clue (1 word)..." maxlength="24" class="flex-1 bg-slate-950/90 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase font-display tracking-wide" />
+            <input id="clue-num" type="number" min="1" max="9" value="2" class="w-14 bg-slate-950/90 border border-slate-700 rounded-lg px-2 py-1.5 text-xs sm:text-sm text-center text-sky-300 font-mono-code font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" title="Number of related tiles (1–9)" />
+            <button id="btn-set-clue" type="submit" class="btn-arcade px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold">
+              Set Clue
+            </button>
+          </form>
+          <div id="active-clue-pill" class="hidden items-center gap-2 px-3 py-1 rounded-lg bg-indigo-500/20 border border-indigo-400/50">
+            <span id="active-clue-team" class="text-[10px] uppercase font-mono-code text-indigo-300"></span>
+            <span id="active-clue-text" class="font-display font-bold text-sm sm:text-base text-white tracking-wider"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Blue Team Scoreboard Card -->
+      <div id="panel-blue" title="Host: Click to switch active turn to Blue Team" class="lg:col-span-3 rounded-xl p-3 bg-gradient-to-br from-blue-950/95 to-slate-900 border-2 border-blue-500/40 flex items-center justify-between gap-2 transition-all hover:border-blue-400">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+            <span id="display-name-blue" class="font-display font-bold text-base sm:text-lg text-white truncate">Team Gauss</span>
+          </div>
+          <div class="flex items-center gap-2 mt-1 text-xs text-blue-200/80 font-mono-code">
+            <span>Tiles Left: <strong id="left-blue" class="text-white text-sm">8</strong></span>
+          </div>
+        </div>
+        <div class="text-right shrink-0 bg-blue-950/90 border border-blue-500/40 rounded-lg px-3 py-1.5">
+          <div class="text-[10px] uppercase tracking-wider text-blue-300 font-mono-code">PTS</div>
+          <div id="score-blue" class="font-mono-code font-bold text-xl sm:text-2xl text-white leading-none">0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5x5 Math Codenames Grid -->
+    <section class="flex-1 flex flex-col justify-center">
+      <div id="board-grid" class="grid grid-cols-5 gap-2 sm:gap-3 w-full">
+        <!-- 25 Cards Rendered Dynamically -->
+      </div>
+    </section>
+
+    <!-- Footer Legend -->
+    <footer class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-400 font-mono-code pt-1">
+      <div class="flex flex-wrap items-center gap-3">
+        <span><strong class="text-emerald-400">+5</strong> Own Tile</span>
+        <span><strong class="text-slate-300">0</strong> Neutral (Ends Turn)</span>
+        <span><strong class="text-amber-400">-3</strong> Opponent (Ends Turn)</span>
+        <span><strong class="text-rose-500">-10</strong> Skull (Ambiguous Trap • Exit)</span>
+      </div>
+      <div id="footer-deck-label" class="text-slate-400">Deck: All 4 Decks Mixed</div>
+    </footer>
+  </main>
+
+  <!-- Collapsible Match Log Drawer -->
+  <aside id="log-drawer" class="fixed top-0 right-0 h-full w-80 max-w-[90vw] bg-slate-950/95 backdrop-blur-lg border-l border-slate-800 shadow-2xl z-40 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+      <h2 class="font-display font-bold text-base text-white">Live Match Log</h2>
+      <button id="btn-close-log" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+    </div>
+    <div id="log-entries" class="flex-1 overflow-y-auto p-3 space-y-2 text-xs">
+      <p class="text-slate-500 italic text-center py-6">No moves recorded yet.</p>
+    </div>
+  </aside>
+
+  <!-- =====================================================================
+       MODAL 1: MULTIPLAYER ROOM LOBBY (CREATE ROOM OR JOIN ROOM)
+       ===================================================================== -->
+  <div id="modal-setup" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-md p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-display font-bold text-xl text-white">Math Codenames Lobby</h2>
+          <p class="text-xs text-slate-400">Real-time sync across Host, Spymasters &amp; Operatives</p>
+        </div>
+        <button id="btn-close-setup" class="hidden p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <!-- Lobby Tabs: Create Room vs Join Room -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800 mb-4">
+        <button type="button" id="tab-lobby-create" class="py-2 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white transition">
+          Create Room (Host)
+        </button>
+        <button type="button" id="tab-lobby-join" class="py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition">
+          Join Room (Player)
+        </button>
+      </div>
+
+      <!-- TAB 1: CREATE ROOM (HOST) -->
+      <form id="setup-form" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="setup-red-name" class="block text-[11px] font-mono-code uppercase text-red-400 mb-1">Red Team (9) *</label>
+            <input id="setup-red-name" type="text" required maxlength="24" value="Team Euler" class="w-full bg-slate-950 border border-red-500/40 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500" />
+          </div>
+          <div>
+            <label for="setup-blue-name" class="block text-[11px] font-mono-code uppercase text-blue-400 mb-1">Blue Team (8) *</label>
+            <input id="setup-blue-name" type="text" required maxlength="24" value="Team Gauss" class="w-full bg-slate-950 border border-blue-500/40 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="setup-deck" class="block text-[11px] font-mono-code uppercase text-slate-300 mb-1">Math Deck</label>
+          <select id="setup-deck" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="random">All 4 Decks Mixed (100 Clue-Friendly Terms)</option>
+            <option value="dual">Deck 1: Double-Meaning Traps</option>
+            <option value="analysis">Deck 2: Algebra, Graphs &amp; Calculus</option>
+            <option value="geometry">Deck 3: Geometry &amp; Shapes</option>
+            <option value="prob">Deck 4: Numbers, Logic &amp; Chance</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="setup-host-role" class="block text-[11px] font-mono-code uppercase text-slate-300 mb-1">Your Character on This Device</label>
+          <select id="setup-host-role" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="host" selected>Host (Stage Screen, Timer &amp; Leaderboard)</option>
+            <option value="red-spy">Red Spymaster (See Keycard &amp; Give Red Clues)</option>
+            <option value="red-op">Red Operative (Uncolored Board &amp; Guess for Red)</option>
+            <option value="blue-spy">Blue Spymaster (See Keycard &amp; Give Blue Clues)</option>
+            <option value="blue-op">Blue Operative (Uncolored Board &amp; Guess for Blue)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="setup-seed" class="block text-[11px] font-mono-code uppercase text-slate-300 mb-1">Room Code (Share with All Other Devices)</label>
+          <div class="flex gap-2">
+            <input id="setup-seed" type="text" maxlength="10" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm font-mono-code font-bold text-sky-300 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" id="btn-setup-random-seed" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold text-slate-200 transition">
+              Random
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Other devices open the link, click <strong>Join Room</strong>, and enter this exact Room Code.</p>
+        </div>
+
+        <button type="submit" class="btn-arcade w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white font-display font-bold text-base shadow-lg">
+          Create Live Room &amp; Start
+        </button>
+      </form>
+
+      <!-- TAB 2: JOIN ROOM (PLAYER) -->
+      <form id="join-form" class="hidden space-y-3.5">
+        <div>
+          <label for="join-room-code" class="block text-[11px] font-mono-code uppercase text-sky-300 mb-1">Room Code from Host *</label>
+          <input id="join-room-code" type="text" required maxlength="10" placeholder="e.g., A7K9P2" class="w-full bg-slate-950 border border-sky-500/40 rounded-xl px-3.5 py-2.5 text-base font-mono-code font-bold text-sky-300 uppercase tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div>
+          <label for="join-role" class="block text-[11px] font-mono-code uppercase text-slate-300 mb-1">Select Your Character *</label>
+          <select id="join-role" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="red-spy">Red Spymaster (Secret Keycard + Give Red Clues)</option>
+            <option value="red-op" selected>Red Operative (Guess Tiles for Red)</option>
+            <option value="blue-spy">Blue Spymaster (Secret Keycard + Give Blue Clues)</option>
+            <option value="blue-op">Blue Operative (Guess Tiles for Blue)</option>
+            <option value="host">Host / Stage Spectator (Watch Only)</option>
+          </select>
+        </div>
+
+        <div id="join-spy-pin-wrap" class="hidden">
+          <label for="join-spy-pin" class="block text-[11px] font-mono-code uppercase text-amber-300 mb-1">Spymaster PIN Required *</label>
+          <input id="join-spy-pin" type="password" inputmode="numeric" maxlength="10" placeholder="Enter Spymaster PIN" class="w-full bg-slate-950 border border-amber-500/50 rounded-xl px-3.5 py-2.5 text-sm font-mono-code text-center tracking-widest text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <p id="join-pin-error" class="hidden text-xs text-rose-400 font-semibold mt-1 text-center">Incorrect Spymaster PIN.</p>
+        </div>
+
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Your device will sync live with the Host's room from anywhere. Operatives cannot tap tiles until their Spymaster sends a clue!
+        </p>
+
+        <button type="submit" class="btn-arcade w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-display font-bold text-base shadow-lg">
+          Join Live Room
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: EVENT LEADERBOARD & EXCEL (.CSV) EXPORT
+       ===================================================================== -->
+  <div id="modal-leaderboard" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3 mb-4">
+        <div>
+          <h2 class="font-display font-bold text-xl text-white">Host Scoreboard &amp; Excel Export</h2>
+          <p class="text-xs text-slate-400">Host access auto-locks when this window is closed.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-download-csv" class="btn-arcade px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow flex items-center gap-1.5">
+            <span>⬇ Download Excel (.csv)</span>
+          </button>
+          <button data-close="modal-leaderboard" class="btn-arcade px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold">
+            🔒 Lock &amp; Close
+          </button>
+        </div>
+      </div>
+
+      <!-- Host Settings: Customize Spymaster PIN -->
+      <div class="mb-4 p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-slate-300">
+          <span class="font-display font-bold text-amber-300">Spymaster PIN:</span>
+          <span class="text-slate-400 ml-1">Share only this PIN with Spymasters to unlock the keycard.</span>
+        </div>
+        <form id="spymaster-pin-form" class="flex items-center gap-2">
+          <input id="host-spymaster-pin-input" type="text" inputmode="numeric" maxlength="8" required class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono-code font-bold text-amber-300 text-center focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <button type="submit" class="btn-arcade px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-semibold">
+            Update PIN
+          </button>
+        </form>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex items-center gap-2 mb-4">
+        <button id="tab-standings" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white transition">Team Standings</button>
+        <button id="tab-matches" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Match Log</button>
+      </div>
+
+      <!-- Tab Content Area -->
+      <div class="flex-1 overflow-y-auto min-h-[220px] border border-slate-800 rounded-xl bg-slate-950/60">
+        <!-- Team Standings View -->
+        <div id="view-standings" class="p-2 sm:p-3">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 font-mono-code text-[11px] uppercase">
+                <th class="py-2 px-3">Rank</th>
+                <th class="py-2 px-3">Team Name</th>
+                <th class="py-2 px-3 text-center">Matches</th>
+                <th class="py-2 px-3 text-right">Total Points</th>
+              </tr>
+            </thead>
+            <tbody id="standings-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+
+        <!-- Match Log View -->
+        <div id="view-matches" class="hidden p-2 sm:p-3 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 font-mono-code text-[11px] uppercase">
+                <th class="py-2 px-2">#</th>
+                <th class="py-2 px-2">Time</th>
+                <th class="py-2 px-2">Red Team</th>
+                <th class="py-2 px-2">Blue Team</th>
+                <th class="py-2 px-2">Outcome</th>
+                <th class="py-2 px-2">Deck / Seed</th>
+                <th class="py-2 px-2 text-right">Del</th>
+              </tr>
+            </thead>
+            <tbody id="matches-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Footer: Clear All Data (Double Confirmation) -->
+      <div class="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-400 font-mono-code">File: Math_Codenames_Scores.csv (UTF-8 BOM for Excel)</span>
+        <button id="btn-clear-data" class="px-3 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-300 text-xs font-semibold transition">
+          Clear All Saved Data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: EVENT RULES
+       ===================================================================== -->
+  <div id="modal-rules" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="font-display font-bold text-xl text-white">Math Codenames — Rules</h2>
+        <button data-close="modal-rules" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+        <p>Two teams (<strong class="text-red-400">Red</strong> with 9 tiles, <strong class="text-blue-400">Blue</strong> with 8 tiles) compete on a 5×5 grid of mathematical terms within a <strong>10-minute</strong> clock.</p>
+        <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+          <li><strong>Wait for Clue First:</strong> At the start of every turn, the board is <strong>locked</strong>. Operatives cannot guess any tile until their Spymaster submits a 1-word clue and number <strong>N</strong>.</li>
+          <li><strong>Strict Attempt Limit + Bonus:</strong> Once the Spymaster sets clue <strong>N</strong>, Operatives may guess up to <strong>N</strong> tiles. If they get all <strong>N</strong> right, they unlock <strong class="text-amber-300">+1 Bonus Guess</strong>. After using the bonus guess (or clicking End Turn), the turn passes.</li>
+          <li><strong class="text-emerald-400">Own Tile (+5 pts):</strong> Team scores +5 toward their clue limit.</li>
+          <li><strong class="text-slate-200">Neutral Tile (0 pts):</strong> No points; the turn immediately passes to the opposing team.</li>
+          <li><strong class="text-amber-400">Opponent's Tile (-3 pts):</strong> Active team loses 3 points, reveals an opponent tile, and ends their turn.</li>
+          <li><strong class="text-rose-400">Ambiguous Skull Tile (-10 pts):</strong> Always placed on a tricky, double-meaning bridge term! Picking it deducts 10 points and immediately exits the match.</li>
+          <li><strong class="text-sky-300">5-Character Live Sync:</strong> Works across any location over the internet. Host creates the room and shares the Room Code; Red Spymaster, Red Operative, Blue Spymaster, and Blue Operative join live.</li>
+        </ul>
+        <p class="text-xs text-slate-400 border-t border-slate-800 pt-2">Tip: Tap the <span class="font-mono-code font-bold text-white">i</span> button on any revealed card to view its mathematical definition.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: PIN ACCESS CONTROL (HOST & SPYMASTER)
+       ===================================================================== -->
+  <div id="modal-pin" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div id="modal-pin-card" class="bg-slate-900 border border-indigo-500/40 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h2 id="pin-modal-title" class="font-display font-bold text-lg text-white">Enter PIN</h2>
+        <button data-close="modal-pin" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <p id="pin-modal-desc" class="text-xs text-slate-400 mb-4">Authorization required to continue.</p>
+      <form id="pin-form" class="space-y-3" autocomplete="off">
+        <input id="pin-input" type="password" inputmode="numeric" maxlength="10" placeholder="••••" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-center text-xl font-mono-code tracking-[0.4em] text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <p id="pin-error" class="hidden text-xs font-semibold text-rose-400 text-center">Incorrect PIN. Please try again.</p>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-close="modal-pin" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold">Cancel</button>
+          <button type="submit" id="pin-submit-btn" class="btn-arcade px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Unlock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: KEYCARD MINI-MAP
+       ===================================================================== -->
+  <div id="modal-keycard" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="font-display font-bold text-lg text-white">Spymaster Keycard</h2>
+          <p id="keycard-meta" class="text-xs font-mono-code text-sky-400"></p>
+        </div>
+        <button data-close="modal-keycard" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div id="keycard-grid" class="grid grid-cols-5 gap-2 aspect-square bg-slate-950 p-3 rounded-xl border border-slate-800"></div>
+      <div class="mt-3 flex justify-between text-[11px] font-mono-code text-slate-400">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-600 inline-block"></span> Red (9)</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-blue-600 inline-block"></span> Blue (8)</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-stone-400 inline-block"></span> Neut (7)</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-zinc-950 border border-red-500 inline-block"></span> Skull</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 6: MATH TERM DEFINITION
+       ===================================================================== -->
+  <div id="modal-def" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-sky-500/40 rounded-2xl max-w-md w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] uppercase font-mono-code text-sky-400 tracking-wider">Math Term Definition</span>
+        <button data-close="modal-def" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+      </div>
+      <h3 id="def-title" class="font-display font-bold text-2xl text-white mb-2"></h3>
+      <p id="def-body" class="text-sm text-slate-300 leading-relaxed"></p>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 7: GAME OVER SUMMARY
+       ===================================================================== -->
+  <div id="modal-gameover" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center">
+      <div id="gameover-badge" class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-3 text-3xl bg-slate-800 border border-slate-700">🏆</div>
+      <h2 id="gameover-title" class="font-display font-bold text-2xl text-white">Match Complete!</h2>
+      <p id="gameover-reason" class="text-sm text-slate-300 mt-1 mb-2"></p>
+      <p class="text-xs font-mono-code text-emerald-400 mb-5">✓ Results automatically saved to Event Scoreboard</p>
+
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <div class="rounded-xl p-3 bg-red-950/60 border border-red-500/40">
+          <div id="final-name-red" class="text-xs font-display font-bold text-red-200 truncate">Team Euler</div>
+          <div id="final-score-red" class="font-mono-code font-bold text-3xl text-white mt-1">0</div>
+          <div class="text-[10px] font-mono-code text-red-300">POINTS</div>
+        </div>
+        <div class="rounded-xl p-3 bg-blue-950/60 border border-blue-500/40">
+          <div id="final-name-blue" class="text-xs font-display font-bold text-blue-200 truncate">Team Gauss</div>
+          <div id="final-score-blue" class="font-mono-code font-bold text-3xl text-white mt-1">0</div>
+          <div class="text-[10px] font-mono-code text-blue-300">POINTS</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 justify-center">
+        <button id="btn-gameover-leaderboard" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-indigo-500/40 text-indigo-200 text-sm font-semibold">📊 View Excel / Scores</button>
+        <button id="btn-next-match" class="btn-arcade px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-600 hover:from-indigo-500 hover:to-sky-500 text-white text-sm font-bold shadow-lg">New Match</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. 100 CLUE-FRIENDLY MATH TERMS (4 DECKS OF 25) + AMBIGUOUS SKULL TAGS
+       Terms tagged `ambiguous: true` bridge multiple math topics or everyday
+       meanings, so the Black Skull tile is always an exciting in-between trap.
+       ========================================================================= */
+    const DECK_NAMES = {
+      random: "All 4 Decks Mixed",
+      dual: "Deck 1: Double-Meaning Traps",
+      analysis: "Deck 2: Algebra, Graphs & Calculus",
+      geometry: "Deck 3: Geometry & Shapes",
+      prob: "Deck 4: Numbers, Logic & Chance"
+    };
+
+    const DECKS = {
+      dual: [
+        { word: "PRIME", ambiguous: true, def: "A whole number > 1 divisible only by 1 and itself (2, 3, 5, 7...), or 'first/best' in everyday speech." },
+        { word: "ROOT", ambiguous: true, def: "A value where a function equals zero, or an n-th radical (√x) reversing a power." },
+        { word: "POWER", ambiguous: true, def: "Repeated multiplication written with an exponent (aⁿ), like 2³ = 8." },
+        { word: "BASE", ambiguous: true, def: "The bottom side of a shape, the number raised to an exponent, or the counting system (base-10, base-2)." },
+        { word: "DEGREE", ambiguous: true, def: "A unit for measuring angles (360° in a circle), or the highest exponent in a polynomial." },
+        { word: "NORMAL", ambiguous: true, def: "A line perpendicular to a surface, or the classic symmetric bell-shaped probability curve." },
+        { word: "MEAN", ambiguous: true, def: "The arithmetic average of a list of numbers—sum divided by count." },
+        { word: "RANGE", ambiguous: true, def: "The difference between the largest and smallest data values, or the set of outputs of a function." },
+        { word: "ORDER", ambiguous: true, def: "The arrangement of numbers, the size of a matrix/group, or the rules of operations (BODMAS)." },
+        { word: "POINT", ambiguous: true, def: "An exact location in space with no size, or the decimal separator in a number." },
+        { word: "PLANE", ambiguous: true, def: "A flat two-dimensional surface extending infinitely in all directions." },
+        { word: "SCALE", ambiguous: true, def: "A ratio that enlarges or shrinks a shape, or the numbered markings along a graph axis." },
+        { word: "SIGN", ambiguous: true, def: "Indicates whether a number is positive (+) or negative (-)." },
+        { word: "TERM", ambiguous: true, def: "A single number, variable, or product separated by + or - in an algebraic expression." },
+        { word: "SERIES", ambiguous: true, def: "The sum of the terms of a sequence, such as 1 + 1/2 + 1/4 + ..." },
+        { word: "FIELD", ambiguous: true, def: "A number system where you can add, subtract, multiply, and divide freely (like real numbers)." },
+        { word: "RING", ambiguous: true, def: "A circular band between two concentric circles (annulus), or an algebraic set with + and ×." },
+        { word: "GROUP", ambiguous: true, def: "A set with an operation that has an identity and inverses, describing symmetry." },
+        { word: "LIMIT", ambiguous: true, def: "The value a function or sequence gets closer and closer to as the input approaches a target." },
+        { word: "FACTOR", ambiguous: true, def: "A number or expression that divides another evenly with no remainder." },
+        { word: "SQUARE", ambiguous: true, def: "A four-sided regular polygon with right angles, or a number multiplied by itself (x²)." },
+        { word: "CUBE", ambiguous: true, def: "A 3D shape with six equal square faces, or a number raised to the third power (x³)." },
+        { word: "ORIGIN", ambiguous: true, def: "The starting point (0, 0) where the x-axis and y-axis cross on a coordinate graph." },
+        { word: "CHORD", ambiguous: true, def: "A straight line segment whose endpoints both lie on the circumference of a circle." },
+        { word: "INDEX", ambiguous: true, def: "Another name for an exponent/power, or the position label of a term in a sequence." }
+      ],
+      analysis: [
+        { word: "SLOPE", ambiguous: true, def: "A number measuring how steep a straight line is (rise over run, m = Δy / Δx)." },
+        { word: "CURVE", ambiguous: true, def: "A smooth, continuously bending line drawn on a graph or plane." },
+        { word: "TANGENT", ambiguous: true, def: "A line that just touches a curve at one point, or the trig ratio sin(θ) / cos(θ)." },
+        { word: "GRAPH", ambiguous: true, def: "A visual plot of points and curves on axes, or a network of vertices and edges." },
+        { word: "AXIS", ambiguous: true, def: "A reference line (like the x-axis or y-axis) used to measure coordinates or symmetry." },
+        { word: "WAVE", ambiguous: true, def: "A repeating periodic curve like a sine or cosine graph oscillating smoothly up and down." },
+        { word: "SINE", ambiguous: false, def: "Trigonometric function equal to opposite divided by hypotenuse in a right triangle." },
+        { word: "COSINE", ambiguous: false, def: "Trigonometric function equal to adjacent divided by hypotenuse in a right triangle." },
+        { word: "LOG", ambiguous: true, def: "Logarithm—the exponent to which a base must be raised to produce a given number." },
+        { word: "EXPONENT", ambiguous: false, def: "The superscript number showing how many times a base is multiplied by itself." },
+        { word: "VARIABLE", ambiguous: false, def: "A letter or symbol (like x or y) representing an unknown or changing quantity." },
+        { word: "CONSTANT", ambiguous: false, def: "A fixed value that does not change in an equation or expression." },
+        { word: "EQUATION", ambiguous: false, def: "A mathematical statement asserting that two expressions are equal using an '=' sign." },
+        { word: "FORMULA", ambiguous: false, def: "A concise rule written in symbols linking quantities, like A = πr²." },
+        { word: "FUNCTION", ambiguous: true, def: "A rule assigning each input value exactly one output value, written f(x)." },
+        { word: "DERIVATIVE", ambiguous: false, def: "The instantaneous rate of change or slope of a function at any given point." },
+        { word: "INTEGRAL", ambiguous: false, def: "The accumulated total or area under a curve between two points." },
+        { word: "MATRIX", ambiguous: true, def: "A rectangular grid of numbers arranged in rows and columns used in linear algebra." },
+        { word: "VECTOR", ambiguous: true, def: "A quantity with both magnitude (length) and direction, often drawn as an arrow." },
+        { word: "INVERSE", ambiguous: true, def: "An operation or function that reverses the effect of another (like + and -, or f and f⁻¹)." },
+        { word: "PARABOLA", ambiguous: false, def: "A symmetrical U-shaped curve formed by graphing a quadratic equation like y = x²." },
+        { word: "ASYMPTOTE", ambiguous: false, def: "A line that a curve approaches closer and closer to without ever actually touching." },
+        { word: "MAXIMUM", ambiguous: false, def: "The highest peak value a function reaches on an interval." },
+        { word: "MINIMUM", ambiguous: false, def: "The lowest valley value a function reaches on an interval." },
+        { word: "INFINITY", ambiguous: true, def: "The concept of something boundless and larger than any finite number (∞)." }
+      ],
+      geometry: [
+        { word: "CIRCLE", ambiguous: false, def: "All points in a plane at a fixed distance (radius) from a center point." },
+        { word: "RADIUS", ambiguous: false, def: "The straight-line distance from the center of a circle or sphere to its outer edge." },
+        { word: "DIAMETER", ambiguous: false, def: "A straight line passing through a circle's center from one side to the other (2 × radius)." },
+        { word: "ANGLE", ambiguous: true, def: "The amount of turn between two rays meeting at a common vertex, measured in degrees or radians." },
+        { word: "TRIANGLE", ambiguous: false, def: "A three-sided polygon whose interior angles always add up to 180°." },
+        { word: "POLYGON", ambiguous: false, def: "A closed 2D shape made of straight line segments, like a pentagon or hexagon." },
+        { word: "PRISM", ambiguous: false, def: "A 3D solid with two identical parallel polygon ends connected by flat rectangular sides." },
+        { word: "CONE", ambiguous: false, def: "A 3D shape tapering smoothly from a flat circular base to a single sharp apex." },
+        { word: "SPHERE", ambiguous: false, def: "A perfectly round 3D ball where every surface point is equidistant from the center." },
+        { word: "CYLINDER", ambiguous: false, def: "A 3D tube with two parallel circular bases connected by a curved surface." },
+        { word: "PYRAMID", ambiguous: false, def: "A 3D solid with a polygon base and triangular faces meeting at one top point." },
+        { word: "VERTEX", ambiguous: true, def: "A corner point where two edges meet, or the turning point of a parabola." },
+        { word: "EDGE", ambiguous: true, def: "A line segment where two faces of a 3D shape meet, or a connection between nodes in a graph." },
+        { word: "FACE", ambiguous: true, def: "Any flat 2D polygonal surface forming part of the boundary of a 3D solid." },
+        { word: "ARC", ambiguous: true, def: "A smooth curved portion of the circumference of a circle." },
+        { word: "SECTOR", ambiguous: false, def: "A pie-slice region of a circle bounded by two radii and an arc." },
+        { word: "PARALLEL", ambiguous: true, def: "Lines or planes that stay the exact same distance apart and never intersect." },
+        { word: "SYMMETRY", ambiguous: true, def: "Balanced similarity where a shape looks unchanged after reflection or rotation." },
+        { word: "PERIMETER", ambiguous: false, def: "The total distance around the outer boundary of a 2D shape." },
+        { word: "AREA", ambiguous: false, def: "The amount of flat 2D surface enclosed inside the boundary of a shape." },
+        { word: "VOLUME", ambiguous: true, def: "The amount of 3D space occupied inside a solid object." },
+        { word: "DIAGONAL", ambiguous: true, def: "A straight segment joining two non-adjacent corners of a polygon, or the main entries of a matrix." },
+        { word: "HYPOTENUSE", ambiguous: false, def: "The longest side of a right-angled triangle, directly opposite the 90° angle." },
+        { word: "SPIRAL", ambiguous: false, def: "A curve winding outward around a central point at a steadily increasing distance." },
+        { word: "FRACTAL", ambiguous: false, def: "A detailed geometric pattern that repeats its own shape at smaller and smaller scales." }
+      ],
+      prob: [
+        { word: "ZERO", ambiguous: true, def: "The additive identity (0), separating positive and negative numbers, or a root of a function." },
+        { word: "PI", ambiguous: false, def: "The famous irrational constant ≈ 3.14159, equal to a circle's circumference divided by its diameter." },
+        { word: "EVEN", ambiguous: true, def: "An integer divisible by 2, or a function symmetric across the y-axis: f(-x) = f(x)." },
+        { word: "ODD", ambiguous: true, def: "An integer not divisible by 2, or a function symmetric around the origin: f(-x) = -f(x)." },
+        { word: "RATIO", ambiguous: true, def: "A comparison showing how many times one quantity contains another (written a : b)." },
+        { word: "PERCENT", ambiguous: false, def: "A ratio expressed out of 100, denoted with the % symbol." },
+        { word: "FRACTION", ambiguous: false, def: "A part of a whole written as a numerator over a nonzero denominator (a/b)." },
+        { word: "DECIMAL", ambiguous: false, def: "A base-10 number using a dot to represent tenths, hundredths, and smaller parts." },
+        { word: "INTEGER", ambiguous: false, def: "Any positive or negative whole number, including zero (..., -2, -1, 0, 1, 2, ...)." },
+        { word: "MEDIAN", ambiguous: true, def: "The middle value in a sorted dataset, or a triangle line from a vertex to the opposite midpoint." },
+        { word: "MODE", ambiguous: true, def: "The value that appears most frequently in a set of data." },
+        { word: "AVERAGE", ambiguous: false, def: "A single central value summarizing a dataset, most commonly the arithmetic mean." },
+        { word: "DICE", ambiguous: false, def: "Classic 6-sided randomizing cubes used to study uniform probability and expected value." },
+        { word: "COIN", ambiguous: false, def: "A two-outcome (heads/tails) trial modeling a 50-50 Bernoulli random event." },
+        { word: "ODDS", ambiguous: true, def: "The ratio of the probability that an event happens to the probability that it does not." },
+        { word: "CHANCE", ambiguous: false, def: "The likelihood or probability that a random event will occur." },
+        { word: "SAMPLE", ambiguous: true, def: "A smaller subset selected from a larger population to estimate statistics." },
+        { word: "BELL", ambiguous: true, def: "The iconic bell-shaped curve of the normal distribution, peaking at the mean." },
+        { word: "SET", ambiguous: true, def: "A well-defined collection of distinct objects or numbers enclosed in curly braces { }." },
+        { word: "UNION", ambiguous: false, def: "The combined set (A ∪ B) containing every element that belongs to A, B, or both." },
+        { word: "SUBSET", ambiguous: false, def: "A set whose elements are all contained inside another larger set (A ⊆ B)." },
+        { word: "VENN", ambiguous: false, def: "Overlapping circles diagramming logical relationships, unions, and intersections between sets." },
+        { word: "LOGIC", ambiguous: false, def: "Formal reasoning using true/false statements, AND/OR/NOT operators, and valid deductions." },
+        { word: "PROOF", ambiguous: false, def: "A rigorous step-by-step logical argument showing a mathematical statement is always true." },
+        { word: "FIBONACCI", ambiguous: false, def: "The famous sequence 1, 1, 2, 3, 5, 8, 13... where each number is the sum of the previous two." }
+      ]
+    };
+
+    const ALL_TERMS = [...DECKS.dual, ...DECKS.analysis, ...DECKS.geometry, ...DECKS.prob];
+    const COORDS = [
+      "A1","A2","A3","A4","A5",
+      "B1","B2","B3","B4","B5",
+      "C1","C2","C3","C4","C5",
+      "D1","D2","D3","D4","D5",
+      "E1","E2","E3","E4","E5"
+    ];
+
+    /* =========================================================================
+       2. DETERMINISTIC PRNG (FNV-1a + MULBERRY32) & 6-CHAR SEED
+       ========================================================================= */
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function seededShuffle(array, rng) {
+      const arr = array.slice();
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function generateSeed6() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 6; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    /* =========================================================================
+       3. SYNTHESIZED WEB AUDIO API SOUND EFFECTS
+       ========================================================================= */
+    const SoundEngine = {
+      ctx: null,
+      muted: false,
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      playTone(freq, duration, type = "sine", gainVal = 0.14, delay = 0) {
+        if (this.muted) return;
+        try {
+          this.ensureContext();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      },
+      play(kind) {
+        if (this.muted) return;
+        switch (kind) {
+          case "own":
+            this.playTone(523.25, 0.18, "triangle", 0.16, 0);
+            this.playTone(659.25, 0.18, "triangle", 0.16, 0.08);
+            this.playTone(783.99, 0.28, "triangle", 0.18, 0.16);
+            break;
+          case "neutral":
+            this.playTone(210, 0.14, "sine", 0.14, 0);
+            this.playTone(165, 0.18, "sine", 0.10, 0.07);
+            break;
+          case "opponent":
+            this.playTone(220, 0.22, "sawtooth", 0.10, 0);
+            this.playTone(180, 0.30, "sawtooth", 0.10, 0.12);
+            break;
+          case "skull":
+            this.playTone(110, 0.75, "sawtooth", 0.15, 0);
+            this.playTone(155.56, 0.75, "sawtooth", 0.12, 0.04);
+            this.playTone(73.42, 0.90, "triangle", 0.18, 0.08);
+            break;
+          case "win":
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+              this.playTone(f, 0.3, "triangle", 0.16, idx * 0.09);
+            });
+            break;
+          case "alert":
+            this.playTone(880, 0.12, "square", 0.08, 0);
+            this.playTone(880, 0.12, "square", 0.08, 0.18);
+            break;
+        }
+      }
+    };
+
+    /* =========================================================================
+       4. CONFETTI CELEBRATION
+       ========================================================================= */
+    const Confetti = {
+      canvas: null, ctx: null, particles: [], running: false,
+      init() {
+        this.canvas = document.getElementById("confetti-canvas");
+        this.ctx = this.canvas.getContext("2d");
+        this.resize();
+        window.addEventListener("resize", () => this.resize());
+      },
+      resize() {
+        if (!this.canvas) return;
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+      },
+      launch(winnerColor) {
+        const colors = winnerColor === "red"
+          ? ["#ef4444", "#fca5a5", "#fbbf24", "#ffffff"]
+          : winnerColor === "blue"
+          ? ["#3b82f6", "#93c5fd", "#38bdf8", "#ffffff"]
+          : ["#818cf8", "#fbbf24", "#34d399", "#f472b6"];
+        this.particles = [];
+        for (let i = 0; i < 110; i++) {
+          this.particles.push({
+            x: Math.random() * this.canvas.width,
+            y: -20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 4.5,
+            vy: 2.5 + Math.random() * 4.5,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.18,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            alpha: 1
+          });
+        }
+        if (!this.running) {
+          this.running = true;
+          this.loop();
+        }
+      },
+      loop() {
+        if (!this.running) return;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        let alive = 0;
+        for (const p of this.particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (p.y > this.canvas.height * 0.75) p.alpha -= 0.02;
+          if (p.alpha > 0 && p.y < this.canvas.height + 30) {
+            alive++;
+            this.ctx.save();
+            this.ctx.globalAlpha = Math.max(0, p.alpha);
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate(p.rot);
+            this.ctx.fillStyle = p.color;
+            this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            this.ctx.restore();
+          }
+        }
+        if (alive > 0) requestAnimationFrame(() => this.loop());
+        else {
+          this.running = false;
+          this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        }
+      }
+    };
+
+    /* =========================================================================
+       5. LOCALSTORAGE SCOREBOARD & EXCEL (.CSV) ENGINE
+       ========================================================================= */
+    const STORAGE_KEY = "nmd2026_math_codenames_matches_v1";
+    const HOST_PIN = "1729";
+    const SPYMASTER_PIN_KEY = "nmd2026_spymaster_pin_v1";
+    const DEFAULT_SPYMASTER_PIN = "3141";
+
+    function getSpymasterPin() {
+      try {
+        return localStorage.getItem(SPYMASTER_PIN_KEY) || DEFAULT_SPYMASTER_PIN;
+      } catch (e) {
+        return DEFAULT_SPYMASTER_PIN;
+      }
+    }
+
+    function setSpymasterPin(newPin) {
+      try {
+        localStorage.setItem(SPYMASTER_PIN_KEY, newPin);
+      } catch (e) {}
+    }
+
+    function loadSavedMatches() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveMatchesList(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+      updateSavedCountBadge();
+    }
+
+    function updateSavedCountBadge() {
+      const count = loadSavedMatches().length;
+      document.getElementById("saved-count-badge").textContent = count;
+    }
+
+    function recordMatchToStorage(outcomeText) {
+      if (state.matchSaved) return;
+      state.matchSaved = true;
+
+      const list = loadSavedMatches();
+      const nextNo = list.length > 0 ? Math.max(...list.map(m => m.matchNo)) + 1 : 1;
+      const now = new Date();
+      const timestamp = now.toLocaleString("en-IN", {
+        day: "2-digit", month: "short", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: true
+      });
+
+      const entry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        matchNo: nextNo,
+        timestamp,
+        deck: DECK_NAMES[state.deckId] || state.deckId,
+        seed: state.seed,
+        outcome: outcomeText,
+        red: {
+          name: state.teamNames.red,
+          score: state.scores.red,
+          own: state.stats.red.own,
+          opp: state.stats.red.opp,
+          neutral: state.stats.red.neutral,
+          skull: state.stats.red.skull
+        },
+        blue: {
+          name: state.teamNames.blue,
+          score: state.scores.blue,
+          own: state.stats.blue.own,
+          opp: state.stats.blue.opp,
+          neutral: state.stats.blue.neutral,
+          skull: state.stats.blue.skull
+        }
+      };
+
+      list.push(entry);
+      saveMatchesList(list);
+      renderLeaderboardModal();
+    }
+
+    function csvEscape(val) {
+      const str = String(val ?? "");
+      if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`;
+      return str;
+    }
+
+    function downloadExcelCSV() {
+      const list = loadSavedMatches();
+      if (list.length === 0) {
+        showToast("No completed matches to export yet.");
+        return;
+      }
+
+      const headers = [
+        "Match_No", "Timestamp", "Team_Name", "Side", "Score",
+        "Own_Tiles", "Opp_Tiles", "Neutral_Tiles", "Skull_Hit",
+        "Outcome", "Deck", "Seed"
+      ];
+
+      const rows = [headers.join(",")];
+      list.forEach((m) => {
+        const redRow = [
+          m.matchNo, m.timestamp, m.red.name, "Red", m.red.score,
+          m.red.own, m.red.opp, m.red.neutral, m.red.skull ? "Yes" : "No",
+          m.outcome, m.deck, m.seed
+        ].map(csvEscape).join(",");
+
+        const blueRow = [
+          m.matchNo, m.timestamp, m.blue.name, "Blue", m.blue.score,
+          m.blue.own, m.blue.opp, m.blue.neutral, m.blue.skull ? "Yes" : "No",
+          m.outcome, m.deck, m.seed
+        ].map(csvEscape).join(",");
+
+        rows.push(redRow, blueRow);
+      });
+
+      const csvContent = "\uFEFF" + rows.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Math_Codenames_Scores.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Downloaded Math_Codenames_Scores.csv!");
+    }
+
+    function renderLeaderboardModal() {
+      const list = loadSavedMatches();
+
+      const teamMap = new Map();
+      list.forEach((m) => {
+        [m.red, m.blue].forEach((t) => {
+          const key = t.name.trim().toLowerCase();
+          if (!teamMap.has(key)) {
+            teamMap.set(key, { name: t.name.trim(), matches: 0, totalScore: 0 });
+          }
+          const rec = teamMap.get(key);
+          rec.matches += 1;
+          rec.totalScore += Number(t.score) || 0;
+        });
+      });
+
+      const standings = Array.from(teamMap.values()).sort((a, b) => b.totalScore - a.totalScore);
+      const standingsTbody = document.getElementById("standings-tbody");
+      if (standings.length === 0) {
+        standingsTbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-500 italic">No matches saved yet. Complete a match to see team standings.</td></tr>`;
+      } else {
+        standingsTbody.innerHTML = standings.map((t, i) => `
+          <tr class="hover:bg-slate-900/70">
+            <td class="py-2.5 px-3 font-mono-code font-bold ${i === 0 ? "text-amber-400" : "text-slate-400"}">#${i + 1}</td>
+            <td class="py-2.5 px-3 font-display font-bold text-white">${escapeHTML(t.name)}</td>
+            <td class="py-2.5 px-3 text-center font-mono-code text-slate-300">${t.matches}</td>
+            <td class="py-2.5 px-3 text-right font-mono-code font-bold text-emerald-400">${t.totalScore}</td>
+          </tr>
+        `).join("");
+      }
+
+      const matchesTbody = document.getElementById("matches-tbody");
+      if (list.length === 0) {
+        matchesTbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 italic">No matches recorded yet.</td></tr>`;
+      } else {
+        matchesTbody.innerHTML = list.slice().reverse().map((m) => `
+          <tr class="hover:bg-slate-900/70">
+            <td class="py-2 px-2 font-mono-code text-slate-400">${m.matchNo}</td>
+            <td class="py-2 px-2 text-slate-400 whitespace-nowrap">${escapeHTML(m.timestamp)}</td>
+            <td class="py-2 px-2"><span class="text-red-300 font-semibold">${escapeHTML(m.red.name)}</span> <span class="font-mono-code text-white font-bold">(${m.red.score})</span></td>
+            <td class="py-2 px-2"><span class="text-blue-300 font-semibold">${escapeHTML(m.blue.name)}</span> <span class="font-mono-code text-white font-bold">(${m.blue.score})</span></td>
+            <td class="py-2 px-2 text-slate-300">${escapeHTML(m.outcome)}</td>
+            <td class="py-2 px-2 font-mono-code text-[11px] text-sky-300">${escapeHTML(m.seed)}</td>
+            <td class="py-2 px-2 text-right">
+              <button data-del-match="${m.id}" title="Delete match row" class="px-2 py-1 rounded bg-rose-950/70 hover:bg-rose-800 text-rose-300 text-[11px] transition">✕</button>
+            </td>
+          </tr>
+        `).join("");
+
+        matchesTbody.querySelectorAll("[data-del-match]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-del-match");
+            const updated = loadSavedMatches().filter((item) => item.id !== id);
+            saveMatchesList(updated);
+            renderLeaderboardModal();
+            showToast("Match removed from log.");
+          });
+        });
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* =========================================================================
+       6. GAME STATE & CORE LOGIC
+       ========================================================================= */
+    const ROLE_LABELS = {
+      "host": "Host",
+      "red-spy": "Red Spymaster",
+      "blue-spy": "Blue Spymaster",
+      "red-op": "Red Operative",
+      "blue-op": "Blue Operative"
+    };
+
+    const state = {
+      deckId: "random",
+      seed: generateSeed6(),
+      teamNames: { red: "Team Euler", blue: "Team Gauss" },
+      isRoomHost: true,
+      myRole: "host", // "host" | "red-spy" | "blue-spy" | "red-op" | "blue-op"
+      turn: "red",
+      turnPhase: "waiting_clue", // "waiting_clue" | "guessing"
+      spymaster: false,
+      hostUnlocked: false,
+      pinMode: null,
+      gameOver: false,
+      matchSaved: false,
+      hasInitializedOnce: false,
+      clueActive: false,
+      clueWord: "",
+      clueTarget: 0,
+      guessesMade: 0,
+      bonusUnlocked: false,
+      lastEventText: "",
+      scores: { red: 0, blue: 0 },
+      remaining: { red: 9, blue: 8 },
+      stats: {
+        red: { own: 0, opp: 0, neutral: 0, skull: false },
+        blue: { own: 0, opp: 0, neutral: 0, skull: false }
+      },
+      cards: [],
+      logs: [],
+      timerSeconds: 600,
+      timerRunning: false,
+      timerInterval: null,
+      clearConfirmArmed: false
+    };
+
+    function isSpymasterRole(role) {
+      return role === "red-spy" || role === "blue-spy";
+    }
+
+    function canGiveClueNow() {
+      if (state.gameOver || state.turnPhase !== "waiting_clue") return false;
+      return state.myRole === `${state.turn}-spy`;
+    }
+
+    function canGuessNow() {
+      if (state.gameOver || state.turnPhase !== "guessing") return false;
+      return state.myRole === `${state.turn}-op`;
+    }
+
+    /* =========================================================================
+       6B. LIVE 5-DEVICE REAL-TIME SYNC (NATIVE WEBSOCKET MQTT 3.1.1 + BC)
+       Includes standard Port 443 fallback for strict college Wi-Fi firewalls.
+       ========================================================================= */
+    const _te = new TextEncoder();
+    const _td = new TextDecoder();
+
+    function mqttEncodeVarInt(n) {
+      const out = [];
+      do {
+        let b = n % 128;
+        n = Math.floor(n / 128);
+        if (n > 0) b |= 0x80;
+        out.push(b);
+      } while (n > 0);
+      return out;
+    }
+
+    function mqttEncodeStr(str) {
+      const b = _te.encode(str);
+      return [(b.length >> 8) & 0xff, b.length & 0xff, ...b];
+    }
+
+    function mqttBuildConnect(clientId) {
+      const body = [
+        0x00, 0x04, 0x4d, 0x51, 0x54, 0x54,
+        0x04,
+        0x02,
+        0x00, 0x1e,
+        ...mqttEncodeStr(clientId)
+      ];
+      return new Uint8Array([0x10, ...mqttEncodeVarInt(body.length), ...body]);
+    }
+
+    function mqttBuildSubscribe(packetId, topic) {
+      const body = [(packetId >> 8) & 0xff, packetId & 0xff, ...mqttEncodeStr(topic), 0x00];
+      return new Uint8Array([0x82, ...mqttEncodeVarInt(body.length), ...body]);
+    }
+
+    function mqttBuildPublish(topic, payloadStr, retain = false) {
+      const topicBytes = mqttEncodeStr(topic);
+      const payBytes = _te.encode(payloadStr);
+      const body = new Uint8Array(topicBytes.length + payBytes.length);
+      body.set(topicBytes, 0);
+      body.set(payBytes, topicBytes.length);
+      const rem = mqttEncodeVarInt(body.length);
+      const pkt = new Uint8Array(1 + rem.length + body.length);
+      pkt[0] = retain ? 0x31 : 0x30;
+      pkt.set(rem, 1);
+      pkt.set(body, 1 + rem.length);
+      return pkt;
+    }
+
+    const LiveSync = {
+      ws: null,
+      bc: null,
+      brokers: [
+        "wss://broker.emqx.io:8084/mqtt",
+        "wss://mqtt.eclipseprojects.io:443/mqtt",
+        "wss://broker.hivemq.com:8884/mqtt"
+      ],
+      brokerIdx: 0,
+      clientId: `mc${Math.random().toString(36).slice(2, 10)}`,
+      roomCode: "",
+      sessionId: "",
+      lastSessionId: "",
+      connected: false,
+      seq: 0,
+      lastAppliedSeq: -1,
+      peers: {},
+      seenActions: new Set(),
+      pingTimer: null,
+      heartbeatTimer: null,
+      reconnectTimer: null,
+      packetId: 1,
+
+      getPrefix(code) {
+        const clean = String(code || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        return `nmd26/mc6/${clean}`;
+      },
+
+      setStatus(dotClass, text, bannerText) {
+        const dot = document.getElementById("sync-status-dot");
+        const label = document.getElementById("sync-status-text");
+        const ind = document.getElementById("spy-sync-indicator");
+        if (dot) dot.className = `w-1.5 h-1.5 rounded-full ${dotClass}`;
+        if (label) label.textContent = text;
+        if (ind && bannerText) ind.textContent = bannerText;
+      },
+
+      destroy() {
+        clearInterval(this.pingTimer);
+        clearInterval(this.heartbeatTimer);
+        clearTimeout(this.reconnectTimer);
+        this.pingTimer = null;
+        this.heartbeatTimer = null;
+        this.reconnectTimer = null;
+        this.connected = false;
+        this.peers = {};
+        this.lastAppliedSeq = -1;
+        this.lastSessionId = "";
+        if (this.ws) {
+          try {
+            this.ws.onopen = null;
+            this.ws.onmessage = null;
+            this.ws.onerror = null;
+            this.ws.onclose = null;
+            this.ws.close();
+          } catch (e) {}
+          this.ws = null;
+        }
+        if (this.bc) {
+          try { this.bc.close(); } catch (e) {}
+          this.bc = null;
+        }
+        this.renderRoster();
+      },
+
+      getSnapshot() {
+        this.seq += 1;
+        return {
+          type: "STATE_SYNC",
+          sessionId: this.sessionId,
+          seq: this.seq,
+          ts: Date.now(),
+          deckId: state.deckId,
+          seed: state.seed,
+          teamNames: state.teamNames,
+          turn: state.turn,
+          turnPhase: state.turnPhase,
+          gameOver: state.gameOver,
+          clueActive: state.clueActive,
+          clueWord: state.clueWord,
+          clueTarget: state.clueTarget,
+          guessesMade: state.guessesMade,
+          bonusUnlocked: state.bonusUnlocked,
+          lastEventText: state.lastEventText,
+          scores: state.scores,
+          remaining: state.remaining,
+          timerSeconds: state.timerSeconds,
+          timerRunning: state.timerRunning,
+          rev: state.cards.map((c) => (c.revealed ? (c.pointDelta || "1") : 0)),
+          logs: state.logs.slice(0, 8)
+        };
+      },
+
+      updatePeer(clientId, role) {
+        if (!clientId || !role) return;
+        this.peers[clientId] = { role, ts: Date.now() };
+        this.renderRoster();
+      },
+
+      renderRoster() {
+        const now = Date.now();
+        const activeRoles = new Set([state.myRole]);
+        Object.keys(this.peers).forEach((cid) => {
+          if (now - this.peers[cid].ts > 26000) {
+            delete this.peers[cid];
+          } else {
+            activeRoles.add(this.peers[cid].role);
+          }
+        });
+
+        const slots = [
+          { id: "roster-host", role: "host", activeCls: "bg-indigo-500/25 border-indigo-400 text-indigo-200 font-bold" },
+          { id: "roster-red-spy", role: "red-spy", activeCls: "bg-red-500/25 border-red-400 text-red-200 font-bold" },
+          { id: "roster-red-op", role: "red-op", activeCls: "bg-red-500/25 border-red-400 text-red-200 font-bold" },
+          { id: "roster-blue-spy", role: "blue-spy", activeCls: "bg-blue-500/25 border-blue-400 text-blue-200 font-bold" },
+          { id: "roster-blue-op", role: "blue-op", activeCls: "bg-blue-500/25 border-blue-400 text-blue-200 font-bold" }
+        ];
+
+        slots.forEach((s) => {
+          const el = document.getElementById(s.id);
+          if (!el) return;
+          const isOnline = activeRoles.has(s.role);
+          const isMe = state.myRole === s.role;
+          el.className = `px-1.5 py-0.5 rounded border ${isOnline ? s.activeCls : "bg-slate-900/90 border-slate-700 text-slate-500"}`;
+          el.title = isMe ? "You (Connected)" : (isOnline ? "Connected" : "Waiting to join");
+        });
+      },
+
+      publishMQTT(subTopic, payloadObj, retain = false) {
+        if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.connected) return false;
+        try {
+          const topic = `${this.getPrefix(this.roomCode)}/${subTopic}`;
+          const pkt = mqttBuildPublish(topic, JSON.stringify(payloadObj), retain);
+          this.ws.send(pkt);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+
+      handlePacket(data) {
+        if (!data || !data.type) return;
+        if (data.type === "PRESENCE") {
+          this.updatePeer(data.clientId, data.role);
+          return;
+        }
+        if (data.type === "STATE_SYNC") {
+          this.applySnapshot(data);
+          return;
+        }
+        if (state.isRoomHost && (data.type === "REQUEST_SYNC" || data.type.startsWith("ACTION_"))) {
+          this.handleRemoteAction(data);
+        }
+      },
+
+      handleRemoteAction(action) {
+        if (!state.isRoomHost || !action || !action.type) return;
+
+        if (action.actionId) {
+          if (this.seenActions.has(action.actionId)) return;
+          this.seenActions.add(action.actionId);
+          if (this.seenActions.size > 300) this.seenActions.clear();
+        }
+        if (action.type === "REQUEST_SYNC") {
+          this.broadcast();
+          return;
+        }
+        if (action.type === "ACTION_SET_CLUE") {
+          const expectedSpy = `${state.turn}-spy`;
+          if (state.turnPhase === "waiting_clue" && action.role === expectedSpy) {
+            applyClue(action.word, action.num);
+          }
+        } else if (action.type === "ACTION_GUESS") {
+          const expectedOp = `${state.turn}-op`;
+          if (state.turnPhase === "guessing" && action.role === expectedOp) {
+            applyCardGuess(action.cardIndex);
+          }
+        } else if (action.type === "ACTION_END_TURN") {
+          const expectedOp = `${state.turn}-op`;
+          if (state.turnPhase === "guessing" && action.role === expectedOp) {
+            applyEndTurn();
+          }
+        }
+      },
+
+      applySnapshot(snap) {
+        if (!snap || snap.type !== "STATE_SYNC" || snap.seed !== state.seed) return;
+        if (state.isRoomHost) return;
+
+        if (snap.sessionId && snap.sessionId !== this.lastSessionId) {
+          this.lastSessionId = snap.sessionId;
+          this.lastAppliedSeq = -1;
+        }
+        if (typeof snap.seq === "number" && snap.seq <= this.lastAppliedSeq) return;
+        if (typeof snap.seq === "number") this.lastAppliedSeq = snap.seq;
+
+        const prevEvent = state.lastEventText;
+        const prevPhase = state.turnPhase;
+        const prevClue = state.clueWord;
+
+        if (state.cards.length === 0 || snap.deckId !== state.deckId) {
+          buildBoard(snap.deckId, snap.seed, snap.teamNames.red, snap.teamNames.blue, true);
+        }
+        state.teamNames = { ...snap.teamNames };
+        state.turn = snap.turn;
+        state.turnPhase = snap.turnPhase || "waiting_clue";
+        state.gameOver = snap.gameOver;
+        state.clueActive = snap.clueActive;
+        state.clueWord = snap.clueWord;
+        state.clueTarget = snap.clueTarget;
+        state.guessesMade = snap.guessesMade;
+        state.bonusUnlocked = snap.bonusUnlocked;
+        state.lastEventText = snap.lastEventText || "";
+        state.scores = { ...snap.scores };
+        state.remaining = { ...snap.remaining };
+        state.timerSeconds = snap.timerSeconds;
+        state.timerRunning = snap.timerRunning;
+        state.logs = Array.isArray(snap.logs) ? snap.logs : state.logs;
+
+        if (Array.isArray(snap.rev) && snap.rev.length === state.cards.length) {
+          snap.rev.forEach((val, i) => {
+            state.cards[i].revealed = val !== 0;
+            state.cards[i].pointDelta = (val && val !== "1") ? val : null;
+          });
+        }
+
+        if (prevPhase === "waiting_clue" && state.turnPhase === "guessing" && state.clueWord && state.clueWord !== prevClue) {
+          SoundEngine.play("alert");
+          showToast(`New Clue: "${state.clueWord}" (${state.clueTarget})!`);
+        } else if (state.lastEventText && state.lastEventText !== prevEvent) {
+          showToast(state.lastEventText);
+        }
+
+        updateTimerUI();
+        renderAll();
+        renderLog();
+      },
+
+      sendAction(payload) {
+        const msg = {
+          ...payload,
+          ts: Date.now(),
+          actionId: `${this.clientId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+        };
+        if (state.isRoomHost) {
+          this.handleRemoteAction(msg);
+          return;
+        }
+        if (this.bc) {
+          try { this.bc.postMessage(msg); } catch (e) {}
+        }
+        const sent = this.publishMQTT("action", msg, false);
+        if (!sent) {
+          showToast("Reconnecting to live room... please try again in 2 seconds.");
+        }
+      },
+
+      publishPresence() {
+        const payload = { type: "PRESENCE", clientId: this.clientId, role: state.myRole, ts: Date.now() };
+        this.updatePeer(this.clientId, state.myRole);
+        if (this.bc) {
+          try { this.bc.postMessage(payload); } catch (e) {}
+        }
+        if (this.connected) {
+          this.publishMQTT("presence", payload, false);
+        }
+      },
+
+      connectWebSocket() {
+        if (!this.roomCode) return;
+        const url = this.brokers[this.brokerIdx % this.brokers.length];
+        this.setStatus("bg-amber-400 animate-pulse", "Connecting...", `Connecting to Room ${this.roomCode}...`);
+
+        let ws;
+        try {
+          ws = new WebSocket(url, "mqtt");
+          ws.binaryType = "arraybuffer";
+        } catch (e) {
+          this.setStatus("bg-rose-400", "Local Only", "WebSocket blocked in preview");
+          return;
+        }
+        this.ws = ws;
+
+        ws.onopen = () => {
+          if (this.ws !== ws) return;
+          ws.send(mqttBuildConnect(this.clientId));
+        };
+
+        ws.onmessage = (ev) => {
+          if (this.ws !== ws) return;
+          const buf = new Uint8Array(ev.data);
+          let offset = 0;
+          while (offset < buf.length) {
+            const type = buf[offset] >> 4;
+            const flags = buf[offset] & 0x0f;
+            let mult = 1, remLen = 0, pos = offset + 1, byte = 0;
+            do {
+              if (pos >= buf.length) return;
+              byte = buf[pos++];
+              remLen += (byte & 0x7f) * mult;
+              mult *= 128;
+            } while ((byte & 0x80) !== 0);
+            const pktEnd = pos + remLen;
+            if (pktEnd > buf.length) break;
+
+            if (type === 2) {
+              this.connected = true;
+              this.setStatus("bg-emerald-400 animate-pulse", "Live Online", `● Live (${ROLE_LABELS[state.myRole]})`);
+              const prefix = this.getPrefix(this.roomCode);
+              ws.send(mqttBuildSubscribe(this.packetId++, `${prefix}/#`));
+              this.publishPresence();
+              if (state.isRoomHost) {
+                this.broadcast();
+              } else {
+                this.publishMQTT("action", {
+                  type: "REQUEST_SYNC",
+                  role: state.myRole,
+                  actionId: `req_${this.clientId}_${Date.now()}`
+                }, false);
+              }
+            } else if (type === 3) {
+              const topicLen = (buf[pos] << 8) | buf[pos + 1];
+              let payloadStart = pos + 2 + topicLen;
+              const qos = (flags >> 1) & 0x03;
+              if (qos > 0) payloadStart += 2;
+              if (payloadStart <= pktEnd) {
+                try {
+                  const jsonStr = _td.decode(buf.subarray(payloadStart, pktEnd));
+                  const data = JSON.parse(jsonStr);
+                  this.handlePacket(data);
+                } catch (e) {}
+              }
+            }
+            offset = pktEnd;
+          }
+        };
+
+        ws.onerror = () => {};
+
+        ws.onclose = () => {
+          if (this.ws !== ws) return;
+          this.connected = false;
+          this.brokerIdx = (this.brokerIdx + 1) % this.brokers.length;
+          this.setStatus("bg-amber-400 animate-pulse", "Reconnecting...", "Reconnecting to live room...");
+          clearTimeout(this.reconnectTimer);
+          this.reconnectTimer = setTimeout(() => {
+            if (this.roomCode) this.connectWebSocket();
+          }, 2200);
+        };
+      },
+
+      initForRole() {
+        this.destroy();
+        this.roomCode = state.seed;
+        if (state.isRoomHost) {
+          this.sessionId = `s_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        }
+        this.seq = 0;
+        this.updatePeer(this.clientId, state.myRole);
+
+        try {
+          if (typeof BroadcastChannel !== "undefined") {
+            this.bc = new BroadcastChannel(`nmd26_mc6_${this.roomCode}`);
+            this.bc.onmessage = (ev) => this.handlePacket(ev.data);
+            if (!state.isRoomHost) {
+              this.bc.postMessage({ type: "REQUEST_SYNC", role: state.myRole, ts: Date.now() });
+            }
+          }
+        } catch (e) {}
+
+        this.connectWebSocket();
+
+        this.pingTimer = setInterval(() => {
+          if (this.ws && this.ws.readyState === WebSocket.OPEN && this.connected) {
+            try { this.ws.send(new Uint8Array([0xc0, 0x00])); } catch (e) {}
+          }
+        }, 20000);
+
+        this.heartbeatTimer = setInterval(() => {
+          this.publishPresence();
+        }, 9000);
+      },
+
+      broadcast() {
+        if (!state.isRoomHost) return;
+        const snap = this.getSnapshot();
+        if (this.bc) {
+          try { this.bc.postMessage(snap); } catch (e) {}
+        }
+        this.publishMQTT("state", snap, true);
+      }
+    };
+
+    function resetTurnGuesses() {
+      state.turnPhase = "waiting_clue";
+      state.clueActive = false;
+      state.clueWord = "";
+      state.clueTarget = 0;
+      state.guessesMade = 0;
+      state.bonusUnlocked = false;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("opacity-0", "translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2600);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove("hidden");
+        el.classList.add("flex");
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add("hidden");
+        el.classList.remove("flex");
+      }
+      if (id === "modal-leaderboard") {
+        state.hostUnlocked = false;
+      }
+      if (id === "modal-pin") {
+        state.pinMode = null;
+        document.getElementById("pin-input").value = "";
+        document.getElementById("pin-error").classList.add("hidden");
+      }
+    }
+
+    function openPinModal(mode) {
+      state.pinMode = mode;
+      const title = document.getElementById("pin-modal-title");
+      const desc = document.getElementById("pin-modal-desc");
+      const submitBtn = document.getElementById("pin-submit-btn");
+      const input = document.getElementById("pin-input");
+      const err = document.getElementById("pin-error");
+
+      input.value = "";
+      err.classList.add("hidden");
+
+      if (mode === "host") {
+        title.textContent = "🔒 Host Access Required";
+        desc.textContent = "Enter the Host PIN to view the Event Scoreboard and download Excel (.csv) data.";
+        submitBtn.className = "btn-arcade px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold";
+        submitBtn.textContent = "Unlock Host";
+      } else if (mode === "exit-spymaster") {
+        title.textContent = "🔒 Host PIN to Exit Keycard View";
+        desc.textContent = "Enter the Host PIN to hide the secret keycard on the Host screen.";
+        submitBtn.className = "btn-arcade px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold";
+        submitBtn.textContent = "Hide Keycard";
+      } else {
+        title.textContent = "🔒 Spymaster Keycard Preview";
+        desc.textContent = "Enter the Spymaster PIN to preview the secret keycard on the Host screen.";
+        submitBtn.className = "btn-arcade px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold";
+        submitBtn.textContent = "Show Keycard";
+      }
+
+      openModal("modal-pin");
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function buildBoard(deckId, seedStr, redName, blueName, skipSyncInit = false) {
+      state.deckId = deckId || "random";
+      state.seed = (seedStr || generateSeed6()).trim().toUpperCase();
+      state.teamNames.red = (redName || "Team Euler").trim();
+      state.teamNames.blue = (blueName || "Team Gauss").trim();
+      state.turn = "red";
+      state.spymaster = isSpymasterRole(state.myRole);
+      state.gameOver = false;
+      state.matchSaved = false;
+      state.hasInitializedOnce = true;
+      resetTurnGuesses();
+      state.scores = { red: 0, blue: 0 };
+      state.remaining = { red: 9, blue: 8 };
+      state.stats = {
+        red: { own: 0, opp: 0, neutral: 0, skull: false },
+        blue: { own: 0, opp: 0, neutral: 0, skull: false }
+      };
+      state.logs = [];
+
+      const rng = mulberry32(hashString(`${state.deckId}::${state.seed}`));
+      const sourcePool = state.deckId === "random" ? ALL_TERMS : (DECKS[state.deckId] || DECKS.dual);
+      const selectedWords = seededShuffle(sourcePool, rng).slice(0, 25);
+
+      // Ambiguous Skull Placement: always pick one of the double-meaning/bridge
+      // terms on the board as the Black Skull for maximum "in-between" tension.
+      const ambiguousIndices = selectedWords
+        .map((item, idx) => (item.ambiguous ? idx : -1))
+        .filter((idx) => idx !== -1);
+
+      const skullIdx = ambiguousIndices.length > 0
+        ? ambiguousIndices[Math.floor(rng() * ambiguousIndices.length)]
+        : Math.floor(rng() * 25);
+
+      const nonSkullRoles = seededShuffle([
+        ...Array(9).fill("red"),
+        ...Array(8).fill("blue"),
+        ...Array(7).fill("neutral")
+      ], rng);
+
+      let roleCursor = 0;
+      state.cards = selectedWords.map((item, idx) => ({
+        index: idx,
+        coord: COORDS[idx],
+        word: item.word,
+        def: item.def,
+        role: idx === skullIdx ? "skull" : nonSkullRoles[roleCursor++],
+        revealed: false,
+        pointDelta: null
+      }));
+
+      document.getElementById("header-seed-display").textContent = state.seed;
+      document.getElementById("footer-deck-label").textContent = `Deck: ${DECK_NAMES[state.deckId]}`;
+      document.getElementById("clue-word").value = "";
+      document.getElementById("active-clue-pill").classList.add("hidden");
+      document.getElementById("active-clue-pill").classList.remove("flex");
+      document.getElementById("btn-close-setup").classList.remove("hidden");
+
+      resetTimer();
+      addLog("system", `Match started (${state.seed}): ${state.teamNames.red} (Red, 9) vs ${state.teamNames.blue} (Blue, 8).`);
+      renderAll();
+      if (!skipSyncInit) {
+        LiveSync.initForRole();
+        if (state.isRoomHost) LiveSync.broadcast();
+      }
+    }
+
+    function addLog(type, text) {
+      const timeStr = formatTime(state.timerSeconds);
+      state.logs.unshift({ type, text, time: timeStr });
+      renderLog();
+    }
+
+    function switchTurn(manualTeam = null) {
+      if (state.gameOver) return;
+      const next = manualTeam || (state.turn === "red" ? "blue" : "red");
+      if (next === state.turn) return;
+      state.turn = next;
+      resetTurnGuesses();
+      document.getElementById("clue-word").value = "";
+      renderAll();
+      LiveSync.broadcast();
+    }
+
+    function applyClue(word, num) {
+      if (state.gameOver || state.turnPhase !== "waiting_clue") return;
+      const cleanWord = String(word || "").trim().toUpperCase();
+      const cleanNum = Math.max(1, Math.min(9, parseInt(num, 10) || 1));
+      if (!cleanWord) return;
+
+      state.turnPhase = "guessing";
+      state.clueActive = true;
+      state.clueWord = cleanWord;
+      state.clueTarget = cleanNum;
+      state.guessesMade = 0;
+      state.bonusUnlocked = false;
+      state.lastEventText = `${state.teamNames[state.turn]} Spymaster gave clue: "${cleanWord}" (${cleanNum})`;
+
+      SoundEngine.play("alert");
+      addLog("clue", `${state.teamNames[state.turn]} Spymaster clue: "${cleanWord}" (${cleanNum} + 1 bonus if all correct)`);
+      showToast(`Clue set: ${cleanWord} — ${cleanNum}! Operatives may now guess.`);
+      renderAll();
+      LiveSync.broadcast();
+    }
+
+    function applyEndTurn() {
+      if (state.gameOver || state.turnPhase !== "guessing") return;
+      const nextTeam = state.turn === "red" ? "blue" : "red";
+      state.lastEventText = `${state.teamNames[state.turn]} ended turn → ${state.teamNames[nextTeam]}'s Spymaster to give clue.`;
+      addLog("system", `${state.teamNames[state.turn]} ended their turn.`);
+      switchTurn(nextTeam);
+      showToast(`Turn passed to ${state.teamNames[nextTeam]}. Waiting for Spymaster clue.`);
+    }
+
+    function handleCardClick(idx) {
+      if (state.gameOver) return;
+      if (isSpymasterRole(state.myRole)) {
+        showToast("Spymasters cannot tap tiles — watch your operatives play!");
+        return;
+      }
+      if (state.myRole === "host") {
+        showToast("Host screen is watch-only — Operatives tap tiles from their own devices!");
+        return;
+      }
+      if (state.turnPhase === "waiting_clue") {
+        showToast(`Board locked! Wait for ${state.teamNames[state.turn]}'s Spymaster to give a clue first.`);
+        return;
+      }
+      if (!canGuessNow()) {
+        showToast(`It is ${state.teamNames[state.turn]}'s turn to guess!`);
+        return;
+      }
+      const card = state.cards[idx];
+      if (!card || card.revealed) return;
+
+      if (!state.isRoomHost) {
+        LiveSync.sendAction({ type: "ACTION_GUESS", cardIndex: idx, role: state.myRole });
+        return;
+      }
+      applyCardGuess(idx);
+    }
+
+    function applyCardGuess(idx) {
+      if (state.gameOver || state.turnPhase !== "guessing") return;
+      const card = state.cards[idx];
+      if (!card || card.revealed) return;
+
+      const cur = state.turn;
+      const opp = cur === "red" ? "blue" : "red";
+      const curName = state.teamNames[cur];
+      const oppName = state.teamNames[opp];
+
+      card.revealed = true;
+
+      if (card.role === cur) {
+        card.pointDelta = "+5";
+        state.scores[cur] += 5;
+        state.remaining[cur] -= 1;
+        state.stats[cur].own += 1;
+        state.guessesMade += 1;
+        state.lastEventText = `${curName} guessed ${card.word} (${card.coord}) — Own Tile (+5 pts)`;
+        SoundEngine.play("own");
+        addLog(cur, `${curName} guessed ${card.word} (${card.coord}) — Own Tile (+5 pts)`);
+
+        if (state.remaining[cur] <= 0) {
+          endGame(cur, `${curName} cleared all tiles`, `${curName} uncovered all of their math tiles!`);
+        } else if (state.guessesMade < state.clueTarget) {
+          const left = state.clueTarget - state.guessesMade;
+          showToast(`Correct (+5 pts)! ${left} guess${left > 1 ? "es" : ""} remaining for "${state.clueWord}".`);
+        } else if (state.guessesMade === state.clueTarget) {
+          state.bonusUnlocked = true;
+          addLog("system", `${curName} solved all ${state.clueTarget} clue cards — unlocked +1 Bonus Guess!`);
+          showToast(`All ${state.clueTarget} correct! ★ +1 Bonus Guess unlocked (or End Turn).`);
+        } else {
+          addLog("system", `${curName} used their +1 Bonus Guess (+5 pts). Turn passes to ${oppName}.`);
+          showToast(`Bonus guess correct (+5 pts)! Turn passes to ${oppName}.`);
+          switchTurn(opp);
+        }
+      } else if (card.role === "neutral") {
+        card.pointDelta = "0";
+        state.stats[cur].neutral += 1;
+        state.lastEventText = `${curName} hit Neutral ${card.word} (0 pts) — Turn passes to ${oppName}`;
+        SoundEngine.play("neutral");
+        addLog("neutral", `${curName} hit Neutral tile ${card.word} (0 pts). Turn passes to ${oppName}.`);
+        showToast(`Neutral tile! Turn passes to ${oppName}.`);
+        switchTurn(opp);
+      } else if (card.role === opp) {
+        card.pointDelta = "-3";
+        state.scores[cur] -= 3;
+        state.remaining[opp] -= 1;
+        state.stats[cur].opp += 1;
+        state.lastEventText = `${curName} hit ${oppName}'s tile ${card.word} (-3 pts) — Turn passes to ${oppName}`;
+        SoundEngine.play("opponent");
+        addLog(opp, `${curName} hit ${oppName}'s tile ${card.word} (-3 pts). Turn passes to ${oppName}.`);
+
+        if (state.remaining[opp] <= 0) {
+          endGame(opp, `${oppName} won (last tile revealed)`, `${curName} uncovered ${oppName}'s final tile!`);
+        } else {
+          showToast(`Opponent's tile (-3 pts)! Turn passes to ${oppName}.`);
+          switchTurn(opp);
+        }
+      } else if (card.role === "skull") {
+        card.pointDelta = "-10";
+        state.scores[cur] -= 10;
+        state.stats[cur].skull = true;
+        state.lastEventText = `${curName} hit SKULL ${card.word} (-10 pts) — Match Over!`;
+        SoundEngine.play("skull");
+        addLog("skull", `${curName} hit the SKULL tile ${card.word} (-10 pts) — Immediate Exit!`);
+
+        const stage = document.getElementById("game-stage");
+        stage.classList.remove("animate-skull-shake");
+        void stage.offsetWidth;
+        stage.classList.add("animate-skull-shake");
+
+        endGame(opp, `${curName} hit Skull`, `${curName} hit the Obsidian Skull (${card.word}) for -10 points and exited the match!`);
+      }
+
+      renderAll();
+      LiveSync.broadcast();
+    }
+
+    function endGame(winnerTeam, shortOutcome, detailReason) {
+      if (state.gameOver) return;
+      state.gameOver = true;
+      pauseTimer();
+      recordMatchToStorage(shortOutcome);
+      LiveSync.broadcast();
+
+      document.getElementById("final-name-red").textContent = state.teamNames.red;
+      document.getElementById("final-name-blue").textContent = state.teamNames.blue;
+      document.getElementById("final-score-red").textContent = state.scores.red;
+      document.getElementById("final-score-blue").textContent = state.scores.blue;
+
+      const titleEl = document.getElementById("gameover-title");
+      const badgeEl = document.getElementById("gameover-badge");
+      if (winnerTeam === "tie") {
+        titleEl.textContent = "Match Tied!";
+        badgeEl.textContent = "🤝";
+      } else {
+        titleEl.textContent = `${state.teamNames[winnerTeam]} Wins!`;
+        badgeEl.textContent = "🏆";
+      }
+      document.getElementById("gameover-reason").textContent = detailReason;
+
+      SoundEngine.play("win");
+      Confetti.launch(winnerTeam);
+      openModal("modal-gameover");
+    }
+
+    /* =========================================================================
+       7. 10-MINUTE MATCH TIMER
+       ========================================================================= */
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updateTimerUI() {
+      const disp = document.getElementById("timer-display");
+      const box = document.getElementById("timer-box");
+      disp.textContent = formatTime(state.timerSeconds);
+
+      disp.classList.remove("text-emerald-400", "text-amber-400", "text-rose-500", "animate-pulse");
+      box.classList.remove("border-slate-700", "border-amber-500/60", "border-rose-500");
+
+      if (state.timerSeconds <= 30) {
+        disp.classList.add("text-rose-500", "animate-pulse");
+        box.classList.add("border-rose-500");
+      } else if (state.timerSeconds <= 60) {
+        disp.classList.add("text-amber-400");
+        box.classList.add("border-amber-500/60");
+      } else {
+        disp.classList.add("text-emerald-400");
+        box.classList.add("border-slate-700");
+      }
+
+      document.getElementById("icon-timer-play").classList.toggle("hidden", state.timerRunning);
+      document.getElementById("icon-timer-pause").classList.toggle("hidden", !state.timerRunning);
+    }
+
+    function startTimer() {
+      if (state.timerRunning || state.gameOver) return;
+      state.timerRunning = true;
+      updateTimerUI();
+      state.timerInterval = setInterval(() => {
+        if (state.timerSeconds > 0) {
+          state.timerSeconds--;
+          if (state.timerSeconds === 30) {
+            SoundEngine.play("alert");
+            showToast("30 seconds remaining!");
+          }
+          updateTimerUI();
+          if (state.timerSeconds % 5 === 0) LiveSync.broadcast();
+          if (state.timerSeconds === 0) {
+            pauseTimer();
+            const winner = state.scores.red > state.scores.blue
+              ? "red"
+              : state.scores.blue > state.scores.red
+              ? "blue"
+              : "tie";
+            const shortOut = winner === "tie" ? "Time Up (Tie)" : `Time Up (${state.teamNames[winner]} leads)`;
+            const msg = winner === "tie"
+              ? "The 10-minute match clock expired in a tie!"
+              : `Time expired! ${state.teamNames[winner]} wins on points.`;
+            addLog("system", msg);
+            endGame(winner, shortOut, msg);
+          }
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      state.timerRunning = false;
+      clearInterval(state.timerInterval);
+      state.timerInterval = null;
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      state.timerSeconds = 600;
+      updateTimerUI();
+    }
+
+    /* =========================================================================
+       8. RENDERING UI
+       ========================================================================= */
+    function renderAll() {
+      renderScoreboard();
+      renderBoard();
+      renderKeycard();
+    }
+
+    function renderScoreboard() {
+      document.getElementById("display-name-red").textContent = state.teamNames.red;
+      document.getElementById("display-name-blue").textContent = state.teamNames.blue;
+      document.getElementById("score-red").textContent = state.scores.red;
+      document.getElementById("score-blue").textContent = state.scores.blue;
+      document.getElementById("left-red").textContent = state.remaining.red;
+      document.getElementById("left-blue").textContent = state.remaining.blue;
+
+      const panelRed = document.getElementById("panel-red");
+      const panelBlue = document.getElementById("panel-blue");
+      const turnBanner = document.getElementById("turn-banner");
+      const turnDot = document.getElementById("turn-dot");
+      const turnText = document.getElementById("turn-text");
+      const endTurnBtn = document.getElementById("btn-end-turn");
+
+      const oppTeam = state.turn === "red" ? "blue" : "red";
+
+      if (state.turn === "red") {
+        panelRed.classList.add("ring-2", "ring-red-400", "shadow-lg", "shadow-red-500/25");
+        panelBlue.classList.remove("ring-2", "ring-blue-400", "shadow-lg", "shadow-blue-500/25");
+        turnBanner.classList.remove("border-blue-500/60");
+        turnBanner.classList.add("border-red-500/60");
+        turnDot.className = "w-3 h-3 rounded-full bg-red-500 animate-pulse shrink-0";
+      } else {
+        panelBlue.classList.add("ring-2", "ring-blue-400", "shadow-lg", "shadow-blue-500/25");
+        panelRed.classList.remove("ring-2", "ring-red-400", "shadow-lg", "shadow-red-500/25");
+        turnBanner.classList.remove("border-red-500/60");
+        turnBanner.classList.add("border-blue-500/60");
+        turnDot.className = "w-3 h-3 rounded-full bg-blue-500 animate-pulse shrink-0";
+      }
+
+      turnText.textContent = state.gameOver
+        ? "Match Concluded"
+        : `${state.teamNames[state.turn]}'s Turn`;
+
+      const guessPill = document.getElementById("guess-status-pill");
+      if (state.gameOver) {
+        guessPill.textContent = "Final Score";
+        guessPill.className = "px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 font-mono-code text-[11px] font-semibold text-slate-400";
+      } else if (state.turnPhase === "waiting_clue") {
+        guessPill.textContent = "🔒 Waiting for Spymaster Clue";
+        guessPill.className = "px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/50 font-mono-code text-[11px] font-semibold text-amber-300";
+      } else if (state.bonusUnlocked) {
+        guessPill.textContent = "★ BONUS GUESS (1 left)";
+        guessPill.className = "px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/60 font-mono-code text-[11px] font-bold text-amber-300 animate-pulse";
+      } else {
+        const left = Math.max(0, state.clueTarget - state.guessesMade);
+        guessPill.textContent = `Guesses: ${state.guessesMade}/${state.clueTarget} (${left} left + bonus)`;
+        guessPill.className = "px-2 py-0.5 rounded-md bg-sky-500/15 border border-sky-400/40 font-mono-code text-[11px] font-semibold text-sky-300";
+      }
+
+      const cluePill = document.getElementById("active-clue-pill");
+      if (state.clueActive && state.clueWord) {
+        document.getElementById("active-clue-team").textContent = `${state.teamNames[state.turn]}:`;
+        document.getElementById("active-clue-text").textContent = `${state.clueWord} — ${state.clueTarget}`;
+        cluePill.classList.remove("hidden");
+        cluePill.classList.add("flex");
+      } else {
+        cluePill.classList.add("hidden");
+        cluePill.classList.remove("flex");
+      }
+
+      const clueForm = document.getElementById("clue-form");
+      const showClueForm = canGiveClueNow();
+      clueForm.classList.toggle("hidden", !showClueForm);
+      document.getElementById("clue-word").disabled = !showClueForm;
+      document.getElementById("clue-num").disabled = !showClueForm;
+      document.getElementById("btn-set-clue").disabled = !showClueForm;
+
+      endTurnBtn.textContent = `End Turn → Pass to ${state.teamNames[oppTeam]}`;
+      const allowEndTurn = canGuessNow();
+      endTurnBtn.disabled = !allowEndTurn;
+      endTurnBtn.classList.toggle("hidden", !allowEndTurn);
+
+      document.getElementById("btn-finish-match").classList.toggle("hidden", !state.isRoomHost);
+      document.getElementById("btn-timer-toggle").classList.toggle("hidden", !state.isRoomHost);
+      document.getElementById("btn-timer-reset").classList.toggle("hidden", !state.isRoomHost);
+
+      const banner = document.getElementById("role-phase-banner");
+      const bannerIcon = document.getElementById("role-phase-icon");
+      const bannerText = document.getElementById("role-phase-text");
+      const activeTeamName = state.teamNames[state.turn];
+
+      const ticker = document.getElementById("live-ticker");
+      const tickerText = document.getElementById("live-ticker-text");
+      const tickerRole = document.getElementById("live-ticker-role");
+      if (state.lastEventText) {
+        ticker.classList.remove("hidden");
+        ticker.classList.add("flex");
+        tickerText.textContent = state.lastEventText;
+        tickerRole.textContent = `You: ${ROLE_LABELS[state.myRole]}`;
+      } else {
+        ticker.classList.add("hidden");
+        ticker.classList.remove("flex");
+      }
+
+      if (state.gameOver) {
+        banner.className = "flex items-center justify-between flex-wrap gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-emerald-100 text-xs sm:text-sm";
+        bannerIcon.textContent = "🏆";
+        bannerText.textContent = "Match Complete! Check the final scores.";
+      } else if (state.turnPhase === "waiting_clue") {
+        if (canGiveClueNow()) {
+          banner.className = "flex items-center justify-between flex-wrap gap-2 px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/70 text-amber-100 text-xs sm:text-sm";
+          bannerIcon.textContent = "🔑";
+          bannerText.textContent = `YOUR TURN (${activeTeamName} Spymaster): Enter a 1-word clue & number below!`;
+        } else {
+          banner.className = "flex items-center justify-between flex-wrap gap-2 px-3.5 py-2 rounded-xl bg-slate-800/90 border border-amber-500/40 text-amber-200 text-xs sm:text-sm";
+          bannerIcon.textContent = "⏳";
+          bannerText.textContent = `Board Locked — Waiting for ${activeTeamName}'s Spymaster to send a clue...`;
+        }
+      } else {
+        if (canGuessNow()) {
+          banner.className = "flex items-center justify-between flex-wrap gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-100 text-xs sm:text-sm";
+          bannerIcon.textContent = "🎯";
+          bannerText.textContent = `YOUR TURN TO GUESS (${activeTeamName}): Clue is "${state.clueWord}" (${state.clueTarget})`;
+        } else if (isSpymasterRole(state.myRole)) {
+          banner.className = "flex items-center justify-between flex-wrap gap-2 px-3.5 py-2 rounded-xl bg-indigo-500/15 border border-indigo-400/50 text-indigo-100 text-xs sm:text-sm";
+          bannerIcon.textContent = "👁";
+          bannerText.textContent = `Spymaster Live Watch — ${activeTeamName}'s Operatives are guessing "${state.clueWord}" (${state.clueTarget})`;
+        } else {
+          banner.className = "flex items-center justify-between flex-wrap gap-2 px-3.5 py-2 rounded-xl bg-slate-800/90 border border-slate-600 text-slate-200 text-xs sm:text-sm";
+          bannerIcon.textContent = "👀";
+          bannerText.textContent = `${activeTeamName} is currently guessing "${state.clueWord}" (${state.clueTarget})...`;
+        }
+      }
+
+      panelRed.classList.toggle("cursor-pointer", state.isRoomHost);
+      panelBlue.classList.toggle("cursor-pointer", state.isRoomHost);
+
+      const spyBtn = document.getElementById("btn-spymaster");
+      const spyLabel = document.getElementById("spymaster-label");
+      const spyLockIcon = document.getElementById("icon-spy-lock");
+      const spyEyeIcon = document.getElementById("icon-spy-eye");
+      const keyBtn = document.getElementById("btn-keycard");
+      spyLabel.textContent = ROLE_LABELS[state.myRole] || "Player";
+
+      if (state.spymaster) {
+        spyBtn.className = "btn-arcade flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 border border-amber-300 shadow";
+        spyLockIcon.classList.add("hidden");
+        spyEyeIcon.classList.remove("hidden");
+        keyBtn.classList.remove("hidden");
+      } else {
+        spyBtn.className = "btn-arcade flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200";
+        spyLockIcon.classList.remove("hidden");
+        spyEyeIcon.classList.add("hidden");
+        keyBtn.classList.add("hidden");
+      }
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById("board-grid");
+      grid.innerHTML = "";
+      const allowTileTap = canGuessNow();
+
+      if (state.cards.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-5 py-16 px-4 rounded-2xl bg-slate-900/90 border border-indigo-500/40 text-center">
+            <div class="text-2xl mb-2 animate-pulse">📡</div>
+            <div class="font-display font-bold text-lg text-white">Syncing Board for Room ${escapeHTML(state.seed)}...</div>
+            <p class="text-xs text-slate-400 mt-1">Make sure the Host has clicked "Create Live Room &amp; Start" with the exact same Room Code.</p>
+          </div>
+        `;
+        return;
+      }
+
+      state.cards.forEach((card) => {
+        const scene = document.createElement("div");
+        const interactive = !card.revealed && allowTileTap;
+        const waitingLockVisual = !card.revealed && !state.spymaster && state.turnPhase === "waiting_clue" ? "opacity-80" : "";
+        scene.className = `card-scene h-20 sm:h-24 md:h-28 lg:h-[116px] ${card.revealed ? "is-revealed" : (interactive ? "cursor-pointer" : "cursor-not-allowed")} ${(!allowTileTap) ? "is-locked" : ""} ${waitingLockVisual}`;
+
+        const inner = document.createElement("div");
+        inner.className = "card-inner";
+
+        const front = document.createElement("div");
+        let frontTheme = "ivory-card border border-slate-300/80";
+        if (state.spymaster) {
+          if (card.role === "red") frontTheme = "spy-red";
+          else if (card.role === "blue") frontTheme = "spy-blue";
+          else if (card.role === "neutral") frontTheme = "spy-neutral";
+          else if (card.role === "skull") frontTheme = "spy-skull";
+        }
+
+        front.className = `card-face flex flex-col items-center justify-center p-1.5 sm:p-2 text-center ${frontTheme}`;
+        front.innerHTML = `
+          <span class="absolute top-1 left-1.5 text-[9px] sm:text-[10px] font-mono-code font-bold opacity-50">${card.coord}</span>
+          ${state.spymaster && card.role === "skull" ? '<span class="absolute top-1 right-1.5 text-xs">☠</span>' : ""}
+          <span class="font-display font-bold text-[10px] sm:text-xs md:text-sm lg:text-[15px] tracking-wide leading-tight break-words w-full px-0.5">${card.word}</span>
+        `;
+
+        const back = document.createElement("div");
+        let backTheme = "revealed-neutral";
+        if (card.role === "red") backTheme = "revealed-red";
+        else if (card.role === "blue") backTheme = "revealed-blue";
+        else if (card.role === "skull") backTheme = "revealed-skull";
+
+        back.className = `card-face card-back flex flex-col items-center justify-center p-1.5 sm:p-2 text-center ${backTheme}`;
+        const badgeText = card.pointDelta ? `${card.pointDelta}` : "";
+        back.innerHTML = `
+          <span class="absolute top-1 left-1.5 text-[9px] sm:text-[10px] font-mono-code font-bold opacity-75">${card.coord}</span>
+          ${badgeText ? `<span class="absolute top-1 right-7 text-[9px] sm:text-[10px] font-mono-code font-bold px-1 rounded bg-black/30">${badgeText}</span>` : ""}
+          ${card.role === "skull" ? '<span class="text-lg sm:text-2xl leading-none mb-0.5">☠</span>' : ""}
+          <span class="font-display font-bold text-[10px] sm:text-xs md:text-sm tracking-wide leading-tight break-words w-full px-0.5 opacity-95">${card.word}</span>
+        `;
+
+        const defBtn = document.createElement("button");
+        defBtn.type = "button";
+        defBtn.title = "View mathematical definition";
+        defBtn.className = "absolute top-1 right-1 w-5 h-5 rounded-full bg-black/35 hover:bg-black/60 text-white text-[10px] font-mono-code font-bold flex items-center justify-center transition";
+        defBtn.textContent = "i";
+        defBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          document.getElementById("def-title").textContent = card.word;
+          document.getElementById("def-body").textContent = card.def;
+          openModal("modal-def");
+        });
+        back.appendChild(defBtn);
+
+        inner.appendChild(front);
+        inner.appendChild(back);
+        scene.appendChild(inner);
+
+        scene.addEventListener("click", () => {
+          if (!card.revealed && !state.gameOver) {
+            handleCardClick(card.index);
+          }
+        });
+
+        grid.appendChild(scene);
+      });
+    }
+
+    function renderKeycard() {
+      const grid = document.getElementById("keycard-grid");
+      document.getElementById("keycard-meta").textContent = `SEED: ${state.seed} • ${DECK_NAMES[state.deckId]}`;
+      grid.innerHTML = "";
+      state.cards.forEach((card) => {
+        const cell = document.createElement("div");
+        let colorClass = "bg-stone-400";
+        if (card.role === "red") colorClass = "bg-red-600";
+        else if (card.role === "blue") colorClass = "bg-blue-600";
+        else if (card.role === "skull") colorClass = "bg-zinc-950 border-2 border-red-500 text-white";
+
+        cell.className = `rounded-lg flex items-center justify-center font-mono-code text-[10px] font-bold ${colorClass} ${card.revealed ? "opacity-35 ring-2 ring-white/40" : ""}`;
+        cell.textContent = card.role === "skull" ? "☠" : card.coord;
+        grid.appendChild(cell);
+      });
+    }
+
+    function renderLog() {
+      const container = document.getElementById("log-entries");
+      document.getElementById("log-count").textContent = state.logs.length;
+      if (state.logs.length === 0) {
+        container.innerHTML = `<p class="text-slate-500 italic text-center py-6">No moves recorded yet.</p>`;
+        return;
+      }
+      container.innerHTML = state.logs.map((entry) => {
+        let border = "border-slate-700 bg-slate-900/80 text-slate-300";
+        if (entry.type === "red") border = "border-red-500/40 bg-red-950/40 text-red-100";
+        else if (entry.type === "blue") border = "border-blue-500/40 bg-blue-950/40 text-blue-100";
+        else if (entry.type === "skull") border = "border-rose-500 bg-rose-950/70 text-rose-100 font-semibold";
+        else if (entry.type === "clue") border = "border-indigo-500/40 bg-indigo-950/40 text-indigo-100";
+        return `
+          <div class="p-2.5 rounded-lg border ${border}">
+            <div class="text-[10px] font-mono-code opacity-60 mb-0.5">${entry.time}</div>
+            <div>${escapeHTML(entry.text)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* =========================================================================
+       9. EVENT LISTENERS & INITIALIZATION
+       ========================================================================= */
+    window.addEventListener("DOMContentLoaded", () => {
+      Confetti.init();
+      updateSavedCountBadge();
+
+      // Lobby Tab Switching (Create Room vs Join Room)
+      const tabCreate = document.getElementById("tab-lobby-create");
+      const tabJoin = document.getElementById("tab-lobby-join");
+      const formCreate = document.getElementById("setup-form");
+      const formJoin = document.getElementById("join-form");
+
+      function showLobbyTab(mode) {
+        if (mode === "join") {
+          formJoin.classList.remove("hidden");
+          formCreate.classList.add("hidden");
+          tabJoin.className = "py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-600 text-white transition";
+          tabCreate.className = "py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition";
+        } else {
+          formCreate.classList.remove("hidden");
+          formJoin.classList.add("hidden");
+          tabCreate.className = "py-2 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white transition";
+          tabJoin.className = "py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition";
+        }
+      }
+
+      tabCreate.addEventListener("click", () => showLobbyTab("create"));
+      tabJoin.addEventListener("click", () => showLobbyTab("join"));
+
+      // Show Spymaster PIN field in Join tab when a Spymaster role is picked
+      const joinRoleSelect = document.getElementById("join-role");
+      const joinPinWrap = document.getElementById("join-spy-pin-wrap");
+      const joinPinInput = document.getElementById("join-spy-pin");
+      const joinPinErr = document.getElementById("join-pin-error");
+
+      function updateJoinPinVisibility() {
+        const needsPin = isSpymasterRole(joinRoleSelect.value);
+        joinPinWrap.classList.toggle("hidden", !needsPin);
+        joinPinInput.required = needsPin;
+        joinPinErr.classList.add("hidden");
+      }
+      joinRoleSelect.addEventListener("change", updateJoinPinVisibility);
+      updateJoinPinVisibility();
+
+      // Check URL ?room=XXXXXX to auto-open Join Room tab
+      const urlParams = new URLSearchParams(window.location.search);
+      const urlRoom = (urlParams.get("room") || "").trim().toUpperCase();
+      const urlDeck = (urlParams.get("deck") || "random").trim();
+
+      document.getElementById("setup-seed").value = state.seed;
+      buildBoard(state.deckId, state.seed, state.teamNames.red, state.teamNames.blue, true);
+
+      if (urlRoom) {
+        document.getElementById("join-room-code").value = urlRoom;
+        state.deckId = DECK_NAMES[urlDeck] ? urlDeck : "random";
+        showLobbyTab("join");
+      } else {
+        showLobbyTab("create");
+      }
+
+      // TAB 1: Create Room (Host) Submission
+      formCreate.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const redName = document.getElementById("setup-red-name").value.trim() || "Team Euler";
+        const blueName = document.getElementById("setup-blue-name").value.trim() || "Team Gauss";
+        const deckId = document.getElementById("setup-deck").value;
+        const hostRole = document.getElementById("setup-host-role").value;
+        const seed = (document.getElementById("setup-seed").value.trim().toUpperCase()) || generateSeed6();
+
+        state.isRoomHost = true;
+        state.myRole = hostRole;
+        state.spymaster = isSpymasterRole(hostRole);
+        state.lastEventText = `Room ${seed} created! Waiting for ${redName} Spymaster's first clue.`;
+
+        buildBoard(deckId, seed, redName, blueName, false);
+        closeModal("modal-setup");
+        showToast(`Room "${seed}" live as ${ROLE_LABELS[hostRole]}! Share code with the other devices.`);
+      });
+
+      // TAB 2: Join Room (Player) Submission
+      formJoin.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const roomCode = document.getElementById("join-room-code").value.trim().toUpperCase();
+        const chosenRole = joinRoleSelect.value;
+        if (!roomCode) return;
+
+        if (isSpymasterRole(chosenRole)) {
+          const enteredPin = joinPinInput.value.trim();
+          if (enteredPin !== getSpymasterPin() && enteredPin !== HOST_PIN) {
+            joinPinErr.classList.remove("hidden");
+            SoundEngine.play("neutral");
+            joinPinInput.value = "";
+            joinPinInput.focus();
+            return;
+          }
+        }
+
+        joinPinErr.classList.add("hidden");
+        state.isRoomHost = false;
+        state.myRole = chosenRole;
+        state.spymaster = isSpymasterRole(chosenRole);
+        state.seed = roomCode;
+
+        buildBoard(state.deckId, roomCode, state.teamNames.red, state.teamNames.blue, true);
+
+        document.getElementById("header-seed-display").textContent = state.seed;
+        document.getElementById("btn-close-setup").classList.remove("hidden");
+        closeModal("modal-setup");
+        renderAll();
+        LiveSync.initForRole();
+        showToast(`Connecting to Room "${roomCode}" as ${ROLE_LABELS[chosenRole]}...`);
+      });
+
+      document.getElementById("btn-setup-random-seed").addEventListener("click", () => {
+        document.getElementById("setup-seed").value = generateSeed6();
+      });
+
+      document.getElementById("btn-open-setup").addEventListener("click", () => {
+        document.getElementById("setup-red-name").value = state.teamNames.red;
+        document.getElementById("setup-blue-name").value = state.teamNames.blue;
+        document.getElementById("setup-deck").value = state.deckId;
+        document.getElementById("setup-seed").value = generateSeed6();
+        openModal("modal-setup");
+      });
+
+      document.getElementById("btn-close-setup").addEventListener("click", () => {
+        closeModal("modal-setup");
+      });
+
+      // Copy Room Code & Invite Link from Header
+      document.getElementById("btn-copy-seed-header").addEventListener("click", () => {
+        const canBuildLink = window.location.protocol === "http:" || window.location.protocol === "https:";
+        const shareLink = canBuildLink
+          ? `${window.location.origin}${window.location.pathname}?room=${state.seed}&deck=${state.deckId}`
+          : "";
+        const copyText = shareLink
+          ? `Join Math Codenames Room: ${state.seed}\nLink: ${shareLink}`
+          : `Math Codenames Room Code: ${state.seed}`;
+
+        const temp = document.createElement("textarea");
+        temp.value = copyText;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand("copy");
+          showToast(shareLink ? `Copied Invite Link & Room "${state.seed}"!` : `Copied Room Code "${state.seed}"!`);
+        } catch (e) {
+          showToast(`Room Code: ${state.seed}`);
+        }
+        document.body.removeChild(temp);
+      });
+
+      // Manual Turn Switching via Scoreboard Cards (Room Host only)
+      document.getElementById("panel-red").addEventListener("click", () => {
+        if (!state.isRoomHost) return;
+        if (!state.gameOver && state.turn !== "red") {
+          switchTurn("red");
+          addLog("system", `Host switched active turn to ${state.teamNames.red}.`);
+          showToast(`Active turn: ${state.teamNames.red} (Waiting for clue)`);
+        }
+      });
+
+      document.getElementById("panel-blue").addEventListener("click", () => {
+        if (!state.isRoomHost) return;
+        if (!state.gameOver && state.turn !== "blue") {
+          switchTurn("blue");
+          addLog("system", `Host switched active turn to ${state.teamNames.blue}.`);
+          showToast(`Active turn: ${state.teamNames.blue} (Waiting for clue)`);
+        }
+      });
+
+      // End Turn Button
+      document.getElementById("btn-end-turn").addEventListener("click", () => {
+        if (!canGuessNow()) return;
+        if (!state.isRoomHost) {
+          LiveSync.sendAction({ type: "ACTION_END_TURN", role: state.myRole });
+          return;
+        }
+        applyEndTurn();
+      });
+
+      // Spymaster Clue Form Submission
+      document.getElementById("clue-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!canGiveClueNow()) {
+          showToast("Only the active team's Spymaster can submit a clue right now.");
+          return;
+        }
+        const word = document.getElementById("clue-word").value.trim().toUpperCase();
+        const num = Math.max(1, Math.min(9, parseInt(document.getElementById("clue-num").value, 10) || 1));
+        if (!word) return;
+
+        document.getElementById("clue-word").value = "";
+        if (!state.isRoomHost) {
+          LiveSync.sendAction({ type: "ACTION_SET_CLUE", word, num, role: state.myRole });
+          showToast(`Sending clue "${word} — ${num}" to Operatives...`);
+          return;
+        }
+        applyClue(word, num);
+      });
+
+      // Timer Controls (Host only)
+      document.getElementById("btn-timer-toggle").addEventListener("click", () => {
+        if (!state.isRoomHost) return;
+        if (state.timerRunning) pauseTimer();
+        else startTimer();
+      });
+
+      document.getElementById("btn-timer-reset").addEventListener("click", () => {
+        if (!state.isRoomHost) return;
+        resetTimer();
+        showToast("Timer reset to 10:00.");
+      });
+
+      // Finish & Save Match Early (Host only)
+      document.getElementById("btn-finish-match").addEventListener("click", () => {
+        if (!state.isRoomHost) return;
+        if (state.gameOver) {
+          openModal("modal-gameover");
+          return;
+        }
+        const winner = state.scores.red > state.scores.blue
+          ? "red"
+          : state.scores.blue > state.scores.red
+          ? "blue"
+          : "tie";
+        const shortOut = winner === "tie"
+          ? "Ended Early (Tie)"
+          : `Ended Early (${state.teamNames[winner]} leads)`;
+        const detailMsg = winner === "tie"
+          ? "Match ended early by host in a tie."
+          : `Match ended early by host. ${state.teamNames[winner]} wins on points!`;
+        addLog("system", detailMsg);
+        endGame(winner, shortOut, detailMsg);
+      });
+
+      // Role Badge Click -> Toggle Keycard Preview (Host only) or Inform Player
+      document.getElementById("btn-spymaster").addEventListener("click", () => {
+        if (state.isRoomHost && state.myRole === "host") {
+          if (state.spymaster) openPinModal("exit-spymaster");
+          else openPinModal("spymaster");
+        } else {
+          showToast(`Character locked as ${ROLE_LABELS[state.myRole]}. Use Room Lobby to switch.`);
+        }
+      });
+
+      // PIN Form Submission
+      document.getElementById("pin-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const entered = document.getElementById("pin-input").value.trim();
+        const err = document.getElementById("pin-error");
+        const card = document.getElementById("modal-pin-card");
+
+        if (state.pinMode === "host") {
+          if (entered === HOST_PIN) {
+            state.hostUnlocked = true;
+            closeModal("modal-pin");
+            document.getElementById("host-spymaster-pin-input").value = getSpymasterPin();
+            renderLeaderboardModal();
+            openModal("modal-leaderboard");
+            return;
+          }
+        } else if (state.pinMode === "exit-spymaster") {
+          if (entered === HOST_PIN) {
+            state.spymaster = false;
+            closeModal("modal-pin");
+            renderAll();
+            showToast("Returned to Stage View.");
+            return;
+          }
+        } else if (state.pinMode === "spymaster") {
+          if (entered === getSpymasterPin() || entered === HOST_PIN) {
+            state.spymaster = true;
+            closeModal("modal-pin");
+            renderAll();
+            showToast("Spymaster Keycard Preview active.");
+            return;
+          }
+        }
+
+        err.classList.remove("hidden");
+        SoundEngine.play("neutral");
+        card.classList.remove("animate-pin-shake");
+        void card.offsetWidth;
+        card.classList.add("animate-pin-shake");
+        document.getElementById("pin-input").value = "";
+        document.getElementById("pin-input").focus();
+      });
+
+      // Host Update Spymaster PIN
+      document.getElementById("spymaster-pin-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const newPin = document.getElementById("host-spymaster-pin-input").value.trim();
+        if (!newPin) return;
+        setSpymasterPin(newPin);
+        showToast("Spymaster PIN updated.");
+      });
+
+      document.getElementById("btn-keycard").addEventListener("click", () => openModal("modal-keycard"));
+
+      // Mute Toggle
+      document.getElementById("btn-mute").addEventListener("click", () => {
+        SoundEngine.muted = !SoundEngine.muted;
+        document.getElementById("icon-sound-on").classList.toggle("hidden", SoundEngine.muted);
+        document.getElementById("icon-sound-off").classList.toggle("hidden", !SoundEngine.muted);
+      });
+
+      // Rules & Log Drawer
+      document.getElementById("btn-rules").addEventListener("click", () => openModal("modal-rules"));
+      const drawer = document.getElementById("log-drawer");
+      document.getElementById("btn-log").addEventListener("click", () => drawer.classList.toggle("translate-x-full"));
+      document.getElementById("btn-close-log").addEventListener("click", () => drawer.classList.add("translate-x-full"));
+
+      // Leaderboard & Excel Modal (Host PIN Protected)
+      document.getElementById("btn-leaderboard").addEventListener("click", () => {
+        openPinModal("host");
+      });
+
+      document.getElementById("btn-gameover-leaderboard").addEventListener("click", () => {
+        closeModal("modal-gameover");
+        openPinModal("host");
+      });
+
+      document.getElementById("btn-next-match").addEventListener("click", () => {
+        closeModal("modal-gameover");
+        document.getElementById("setup-seed").value = generateSeed6();
+        openModal("modal-setup");
+      });
+
+      // Leaderboard Tabs
+      const tabStandings = document.getElementById("tab-standings");
+      const tabMatches = document.getElementById("tab-matches");
+      const viewStandings = document.getElementById("view-standings");
+      const viewMatches = document.getElementById("view-matches");
+
+      tabStandings.addEventListener("click", () => {
+        viewStandings.classList.remove("hidden");
+        viewMatches.classList.add("hidden");
+        tabStandings.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white transition";
+        tabMatches.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      });
+
+      tabMatches.addEventListener("click", () => {
+        viewMatches.classList.remove("hidden");
+        viewStandings.classList.add("hidden");
+        tabMatches.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white transition";
+        tabStandings.className = "px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition";
+      });
+
+      // Download Excel (.csv)
+      document.getElementById("btn-download-csv").addEventListener("click", downloadExcelCSV);
+
+      // Clear All Saved Data (Double Confirmation)
+      const clearBtn = document.getElementById("btn-clear-data");
+      clearBtn.addEventListener("click", () => {
+        if (!state.clearConfirmArmed) {
+          state.clearConfirmArmed = true;
+          clearBtn.textContent = "Click Again to Confirm Clear";
+          clearBtn.classList.add("bg-rose-600", "text-white");
+          setTimeout(() => {
+            state.clearConfirmArmed = false;
+            clearBtn.textContent = "Clear All Saved Data";
+            clearBtn.classList.remove("bg-rose-600", "text-white");
+          }, 4000);
+        } else {
+          state.clearConfirmArmed = false;
+          clearBtn.textContent = "Clear All Saved Data";
+          clearBtn.classList.remove("bg-rose-600", "text-white");
+          saveMatchesList([]);
+          renderLeaderboardModal();
+          showToast("All saved match data cleared.");
+        }
+      });
+
+      // Generic modal close buttons & backdrop clicks
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close")));
+      });
+      ["modal-leaderboard", "modal-rules", "modal-pin", "modal-keycard", "modal-def", "modal-gameover"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener("click", (e) => {
+            if (e.target === el) closeModal(id);
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
